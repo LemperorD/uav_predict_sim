@@ -84,3 +84,18 @@ def test_data_split_causality_and_validation(tmp_path):
     malformed = history(c); malformed[0,0,3:] = 0
     with pytest.raises(ValueError): Forecaster(c)(malformed)
     with pytest.raises(ValueError): Config(dt=0)
+
+
+def test_streaming_parity_gap_reset_and_sampling():
+    from uav_hybrid.runtime import StreamingPredictor
+    c = Config(); model = Forecaster(c).eval(); runtime = StreamingPredictor(model)
+    h = history(c)[0]
+    for i, pose in enumerate(h):
+        assert runtime.update(100+i*c.dt,pose[:3],pose[3:])
+        if i<c.history-1: assert not runtime.ready
+    np.testing.assert_allclose(runtime.predict(),model(h[None])['position'][0].detach().numpy(),atol=1e-6)
+    assert not runtime.update(100+(c.history-1)*c.dt+.01,[0,0,0],[1,0,0,0])
+    assert runtime.update(200,[0,0,0],[1,0,0,0])
+    assert not runtime.ready
+    with pytest.raises(ValueError): runtime.predict()
+    with pytest.raises(ValueError): runtime.update(199,[0,0,0],[1,0,0,0])

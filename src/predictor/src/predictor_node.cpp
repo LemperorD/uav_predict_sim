@@ -134,6 +134,7 @@ class PredictionNode : public rclcpp::Node
     estimate_pub_ = create_publisher<nav_msgs::msg::Odometry>("estimate", 10);
     path_pub_     = create_publisher<nav_msgs::msg::Path>("prediction", 10);
     measurement_pub_ = create_publisher<nav_msgs::msg::Odometry>("measurement_position", 50);
+    pose_measurement_pub_ = create_publisher<nav_msgs::msg::Odometry>("measurement_pose", 50);
     probability_pub_ =
         create_publisher<std_msgs::msg::Float64MultiArray>("model_probabilities", 10);
     metrics_pub_ = create_publisher<std_msgs::msg::Float64MultiArray>("metrics", 10);
@@ -265,6 +266,16 @@ class PredictionNode : public rclcpp::Node
     measurement.pose.pose.position.z = observation.position.z();
     measurement.pose.pose.orientation.w = 1.0;
     measurement_pub_->publish(measurement);
+    // Independent pose-only topic: reuse exactly the noisy observation above.
+    // Never publish simulator velocity, acceleration or truth on this interface.
+    if (observation.orientation)
+    {
+      measurement.pose.pose.orientation.w = observation.orientation->w();
+      measurement.pose.pose.orientation.x = observation.orientation->x();
+      measurement.pose.pose.orientation.y = observation.orientation->y();
+      measurement.pose.pose.orientation.z = observation.orientation->z();
+      pose_measurement_pub_->publish(measurement);
+    }
 
     double horizon_error = std::numeric_limits<double>::quiet_NaN();
     while (!pending_.empty() && pending_.front().target <= t)
@@ -482,6 +493,7 @@ class PredictionNode : public rclcpp::Node
   rclcpp::Subscription<nav_msgs::msg::Odometry>::SharedPtr       sub_;
   rclcpp::Publisher<nav_msgs::msg::Odometry>::SharedPtr          estimate_pub_;
   rclcpp::Publisher<nav_msgs::msg::Odometry>::SharedPtr          measurement_pub_;
+  rclcpp::Publisher<nav_msgs::msg::Odometry>::SharedPtr          pose_measurement_pub_;
   rclcpp::Publisher<std_msgs::msg::Float64MultiArray>::SharedPtr probability_pub_;
   rclcpp::Publisher<nav_msgs::msg::Path>::SharedPtr              path_pub_;
   rclcpp::Publisher<std_msgs::msg::Float64MultiArray>::SharedPtr metrics_pub_;
