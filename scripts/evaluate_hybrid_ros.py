@@ -70,6 +70,8 @@ def main():
                 raise ValueError('Mixed origins in emitted trajectory')
             expected = replay[float(block['origin_stamp'][0])]
             actual = np.column_stack([block['pred_'+axis] for axis in ['x','y','z']])
+            if not np.isfinite(actual).all() or not np.isfinite(expected).all():
+                raise ValueError('Nonfinite live/replayed prediction')
             np.testing.assert_allclose(actual,expected,atol=1e-5,rtol=1e-6)
             errors.append(float(np.max(np.abs(actual-expected))))
         if not errors: raise ValueError('No online predictions')
