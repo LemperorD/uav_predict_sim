@@ -15,6 +15,21 @@ from .data import Flights, POSE_COLUMNS, TRUTH_COLUMNS
 from .model import Config, Forecaster, baselines, load_model, objective, save_model
 
 
+def matrix_quaternion(r):
+    """Stable wxyz conversion including rotations of pi; largest diagonal branch."""
+    r00,r11,r22 = r[:,0,0],r[:,1,1],r[:,2,2]
+    squares = np.maximum(np.stack((1+r00+r11+r22,1+r00-r11-r22,
+                                    1-r00+r11-r22,1-r00-r11+r22),axis=-1),0)
+    candidates = np.stack((
+        np.stack((squares[:,0],r[:,2,1]-r[:,1,2],r[:,0,2]-r[:,2,0],r[:,1,0]-r[:,0,1]),-1),
+        np.stack((r[:,2,1]-r[:,1,2],squares[:,1],r[:,1,0]+r[:,0,1],r[:,0,2]+r[:,2,0]),-1),
+        np.stack((r[:,0,2]-r[:,2,0],r[:,1,0]+r[:,0,1],squares[:,2],r[:,2,1]+r[:,1,2]),-1),
+        np.stack((r[:,1,0]-r[:,0,1],r[:,2,0]+r[:,0,2],r[:,2,1]+r[:,1,2],squares[:,3]),-1)),axis=1)
+    selected = np.argmax(squares,axis=1)
+    q = candidates[np.arange(len(r)),selected]/(2*np.sqrt(squares[np.arange(len(r)),selected,None]))
+    return q/np.linalg.norm(q,axis=1,keepdims=True)
+
+
 def generate(output, config, seed=2026, position_std=.15, attitude_std=.05):
     """Same analytic trajectory families and attitude construction as fake_drone.
 
@@ -24,7 +39,7 @@ def generate(output, config, seed=2026, position_std=.15, attitude_std=.05):
     output.mkdir(parents=True, exist_ok=False)
     rng = np.random.default_rng(seed)
     manifest = {'seed': seed, 'config': asdict(config), 'position_std': position_std,
-                'attitude_rotation_vector_std': attitude_std, 'flights': {}}
+                'attitude_rotation_vector_std': attitude_std, 'yaw_rule': 'atan2(vy,vx)', 'flights': {}}
     for split, count in [('train', 24), ('val', 8), ('test', 8), ('ood', 8)]:
         folder = output/split; folder.mkdir()
         for index in range(count):
@@ -32,38 +47,42 @@ def generate(output, config, seed=2026, position_std=.15, attitude_std=.05):
             t = np.arange(301)*config.dt
             p = np.zeros((len(t),3)); p[:, 2] = 3
             a = np.zeros_like(p)
+            v = np.zeros_like(p)
             freq = rng.uniform(.2, .55) if split != 'ood' else rng.uniform(.65, .9)
             amp = rng.uniform([1., 1., .3], [4., 3., 1.])
             phase = rng.uniform(-np.pi, np.pi, 3)
             if kind == 'straight':
-                p += t[:, None]*rng.uniform(-1, 1, 3)
+                v[:] = rng.uniform(-1, 1, 3)
+                p += t[:, None]*v
             elif kind in ('circle', 'helix'):
                 p[:, 0] += amp[0]*np.cos(freq*t+phase[0])
                 p[:, 1] += amp[0]*np.sin(freq*t+phase[0])
+                v[:, 0] = -amp[0]*freq*np.sin(freq*t+phase[0])
+                v[:, 1] = amp[0]*freq*np.cos(freq*t+phase[0])
                 a[:, 0] = -amp[0]*freq**2*np.cos(freq*t+phase[0])
                 a[:, 1] = -amp[0]*freq**2*np.sin(freq*t+phase[0])
-                if kind == 'helix': p[:, 2] += rng.uniform(-.2,.2)*t
+                if kind == 'helix':
+                    v[:, 2] = rng.uniform(-.2,.2)
+                    p[:, 2] += v[:, 2]*t
             elif kind in ('figure8', 'sinusoid', 'vertical'):
                 frequencies = [freq, 2*freq, .5] if kind == 'figure8' else rng.uniform(.2,.9,3)
                 if kind == 'vertical': frequencies = [0, 0, freq]
                 for k, w in enumerate(frequencies):
                     p[:, k] += amp[k]*np.sin(w*t+phase[k])
+                    v[:, k] = amp[k]*w*np.cos(w*t+phase[k])
                     a[:, k] = -amp[k]*w*w*np.sin(w*t+phase[k])
             alpha = a + [0,0,config.gravity]
-            xb = np.cross(np.array([0,1,0]), alpha)
+            # Match kinematic_source.cpp: yaw = atan2(vy,vx), not fixed yaw.
+            yaw = np.arctan2(v[:, 1],v[:, 0])
+            yc = np.column_stack((-np.sin(yaw),np.cos(yaw),np.zeros(len(t))))
+            xb = np.cross(yc, alpha)
             xb /= np.linalg.norm(xb,axis=1,keepdims=True)
             yb = np.cross(alpha,xb); yb /= np.linalg.norm(yb,axis=1,keepdims=True)
             rotation = np.stack((xb,yb,np.cross(xb,yb)),axis=2)
-            # Trace positive for the upright trajectory family.
-            qw = np.sqrt(1+np.trace(rotation,axis1=1,axis2=2))/2
-            quat = np.column_stack((qw, (rotation[:,2,1]-rotation[:,1,2])/(4*qw),
-                                    (rotation[:,0,2]-rotation[:,2,0])/(4*qw),
-                                    (rotation[:,1,0]-rotation[:,0,1])/(4*qw)))
+            quat = matrix_quaternion(rotation)
             from .model import quaternion_matrix, so3_exp
             noisy_rotation = quaternion_matrix(torch.tensor(quat)) @ so3_exp(torch.tensor(rng.normal(0,attitude_std,(len(t),3))))
-            r = noisy_rotation.numpy(); qw = np.sqrt(1+np.trace(r,axis1=1,axis2=2))/2
-            mq = np.column_stack((qw,(r[:,2,1]-r[:,1,2])/(4*qw),
-                                  (r[:,0,2]-r[:,2,0])/(4*qw),(r[:,1,0]-r[:,0,1])/(4*qw)))
+            mq = matrix_quaternion(noisy_rotation.numpy())
             mp = p + rng.normal(0,position_std,p.shape)
             name = f'{index:02d}_{kind}'
             np.savetxt(folder/(name+'.csv'), np.column_stack((t,mp,mq,p)), delimiter=',',
@@ -127,10 +146,12 @@ def train_one(train, val, config, seed, kind, regularization, epochs, output):
             best, best_epoch, state = score, epoch+1, copy.deepcopy(model.state_dict())
         if (epoch+1)%10==0 or epoch==0:
             print(f'{output.stem} epoch={epoch+1} train={total/len(train):.5f} val={score:.5f}',flush=True)
+        if epoch+1-best_epoch >= 15:
+            break
     model.load_state_dict(state); model.eval()
     metadata = {'seed':seed,'regularization':regularization,'epochs':epochs,'best_epoch':best_epoch,
                 'training_sha256':train.hashes,'validation_sha256':val.hashes,'log':log,
-                'torch_version':str(torch.__version__),'numpy_version':np.__version__}
+                'completed_epochs':len(log),'patience':15,'torch_version':str(torch.__version__),'numpy_version':np.__version__}
     save_model(output,model,metadata)
     return model, metadata
 
@@ -143,7 +164,7 @@ def main():
     parser.add_argument('--checkpoint',type=Path)
     parser.add_argument('--position-std',type=float,default=.15)
     parser.add_argument('--attitude-std',type=float,default=.05)
-    parser.add_argument('--epochs',type=int,default=40)
+    parser.add_argument('--epochs',type=int,default=120)
     parser.add_argument('--seeds',type=int,nargs='+',default=[11,22,33])
     args = parser.parse_args()
     torch.set_num_threads(1); torch.use_deterministic_algorithms(True)

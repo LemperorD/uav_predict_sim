@@ -99,3 +99,10 @@ def test_streaming_parity_gap_reset_and_sampling():
     assert not runtime.ready
     with pytest.raises(ValueError): runtime.predict()
     with pytest.raises(ValueError): runtime.update(199,[0,0,0],[1,0,0,0])
+
+
+def test_matrix_conversion_at_pi():
+    from uav_hybrid.experiment import matrix_quaternion
+    rotations = so3_exp(torch.tensor([[0.,0.,torch.pi],[torch.pi,0.,0.],[0.,torch.pi,0.],[.1,.2,2.9]]))
+    q = torch.tensor(matrix_quaternion(rotations.numpy()))
+    torch.testing.assert_close(quaternion_matrix(q),rotations,atol=1e-6,rtol=1e-6)
