@@ -150,3 +150,8 @@ log Gaussian似然，使用Joseph形式更新P，避免显式逆和直接概率�
 
 本目录的 `backbones.py` 不依赖数据、归一化或LIMM，可单独复用；整个 `learning/` 复制后
 可独立 `pip install -e .`。暂不建立额外远端仓库，避免主项目依赖未发布的子模块。
+
+## 位姿与动力学融合
+
+新增独立 `uav_hybrid` 模块，输入含噪位置和四元数，使用隐含控制预测与可微动力学积分。
+详见[混合预测使用说明](HYBRID_README.md)和[实验报告](../assets/reports/20261119-hybrid-pose-experiment.md)。
