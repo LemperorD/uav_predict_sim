@@ -39,7 +39,8 @@ def read_flight(path, config, require_truth=True):
 
 class Flights(Dataset):
     def __init__(self, directory, config, stride=5):
-        self.paths = sorted(Path(directory).glob('*.csv'))
+        source = Path(directory)
+        self.paths = [source] if source.is_file() else sorted(source.glob('*.csv'))
         if not self.paths:
             raise ValueError(f'No flights in {directory}')
         self.items, self.flight_ids, self.origins = [], [], []

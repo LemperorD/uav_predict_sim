@@ -15,7 +15,7 @@ from .data import Flights, POSE_COLUMNS, TRUTH_COLUMNS
 from .model import Config, Forecaster, baselines, load_model, objective, save_model
 
 
-def generate(output, config, seed=2026):
+def generate(output, config, seed=2026, position_std=.15, attitude_std=.05):
     """Same analytic trajectory families and attitude construction as fake_drone.
 
     Independent amplitudes/phases/frequencies per flight, no shared flight windows.
@@ -23,8 +23,8 @@ def generate(output, config, seed=2026):
     """
     output.mkdir(parents=True, exist_ok=False)
     rng = np.random.default_rng(seed)
-    manifest = {'seed': seed, 'config': asdict(config), 'position_std': .05,
-                'attitude_rotation_vector_std': .02, 'flights': {}}
+    manifest = {'seed': seed, 'config': asdict(config), 'position_std': position_std,
+                'attitude_rotation_vector_std': attitude_std, 'flights': {}}
     for split, count in [('train', 24), ('val', 8), ('test', 8), ('ood', 8)]:
         folder = output/split; folder.mkdir()
         for index in range(count):
@@ -60,11 +60,11 @@ def generate(output, config, seed=2026):
                                     (rotation[:,0,2]-rotation[:,2,0])/(4*qw),
                                     (rotation[:,1,0]-rotation[:,0,1])/(4*qw)))
             from .model import quaternion_matrix, so3_exp
-            noisy_rotation = quaternion_matrix(torch.tensor(quat)) @ so3_exp(torch.tensor(rng.normal(0,.02,(len(t),3))))
+            noisy_rotation = quaternion_matrix(torch.tensor(quat)) @ so3_exp(torch.tensor(rng.normal(0,attitude_std,(len(t),3))))
             r = noisy_rotation.numpy(); qw = np.sqrt(1+np.trace(r,axis1=1,axis2=2))/2
             mq = np.column_stack((qw,(r[:,2,1]-r[:,1,2])/(4*qw),
                                   (r[:,0,2]-r[:,2,0])/(4*qw),(r[:,1,0]-r[:,0,1])/(4*qw)))
-            mp = p + rng.normal(0,.05,p.shape)
+            mp = p + rng.normal(0,position_std,p.shape)
             name = f'{index:02d}_{kind}'
             np.savetxt(folder/(name+'.csv'), np.column_stack((t,mp,mq,p)), delimiter=',',
                        header=','.join(['t']+POSE_COLUMNS+TRUTH_COLUMNS), comments='', fmt='%.10g')
@@ -141,13 +141,17 @@ def main():
     parser.add_argument('--data',type=Path,required=True)
     parser.add_argument('--output',type=Path)
     parser.add_argument('--checkpoint',type=Path)
+    parser.add_argument('--position-std',type=float,default=.15)
+    parser.add_argument('--attitude-std',type=float,default=.05)
     parser.add_argument('--epochs',type=int,default=40)
     parser.add_argument('--seeds',type=int,nargs='+',default=[11,22,33])
     args = parser.parse_args()
     torch.set_num_threads(1); torch.use_deterministic_algorithms(True)
     config = Config()
     if args.command == 'generate':
-        generate(args.data,config); return
+        if not np.isfinite([args.position_std,args.attitude_std]).all() or min(args.position_std,args.attitude_std)<0:
+            parser.error('Noise standard deviations must be finite and nonnegative')
+        generate(args.data,config,position_std=args.position_std,attitude_std=args.attitude_std); return
     if args.output is None:
         parser.error('--output is required')
     if args.command == 'evaluate':
@@ -168,7 +172,7 @@ def main():
     results = {'config':asdict(config),'epochs':args.epochs,'seeds':args.seeds,
                'data_sha256':{s:d.hashes for s,d in datasets.items()},'runs':{}}
     for seed in args.seeds:
-        for name, kind, reg in [('GRU','gru',0),('Hybrid','hybrid',.01),('HybridNoReg','hybrid',0)]:
+        for name, kind, reg in [('GRU','gru',0),('GRUPosition','gru_position',0),('Hybrid','hybrid',.01),('HybridNoReg','hybrid',0)]:
             path = args.output/f'{name}_{seed}.pt'
             model, metadata = train_one(datasets['train'],datasets['val'],config,seed,kind,reg,args.epochs,path)
             scores = {split:evaluate(model,datasets[split],config) for split in ['test','ood']}
@@ -183,7 +187,7 @@ def main():
         first = next(iter(results['runs'].values()))[split]
         for name in ['CV','CA','PoseGravity','PoseThrust']:
             summary[split][name] = {k:{'mean':first[name][k],'std':0.} for k in ['ADE','FDE']}
-        for name in ['GRU','Hybrid','HybridNoReg']:
+        for name in ['GRU','GRUPosition','Hybrid','HybridNoReg']:
             summary[split][name] = {}
             for key in ['ADE','FDE']:
                 values = [results['runs'][f'{name}_{s}'][split]['model'][key] for s in args.seeds]

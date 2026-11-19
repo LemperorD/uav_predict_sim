@@ -88,7 +88,7 @@ def integrate(p, v, rotation, thrust, rate, residual, config):
 class Forecaster(nn.Module):
     def __init__(self, config=None, kind='hybrid'):
         super().__init__()
-        if kind not in ('hybrid', 'gru'):
+        if kind not in ('hybrid', 'gru', 'gru_position'):
             raise ValueError('Unknown model kind')
         self.config, self.kind = config or Config(), kind
         self.encoder = nn.GRU(9, self.config.hidden, batch_first=True)
@@ -98,9 +98,11 @@ class Forecaster(nn.Module):
     def forward(self, history):
         c = self.config
         features, p, v, _, rotation, c0 = prepare(history, c)
+        if self.kind == 'gru_position':
+            features = torch.cat((features[..., :3], torch.zeros_like(features[..., 3:])), -1)
         _, encoded = self.encoder(features)
         raw = self.head(encoded[-1]).reshape(-1, c.horizon, 7 if self.kind == 'hybrid' else 3)
-        if self.kind == 'gru':
+        if self.kind in ('gru', 'gru_position'):
             times = torch.arange(1, c.horizon+1, device=p.device, dtype=p.dtype)*c.dt
             # CV skip for a fair initialization; no force or rotation constraint.
             return {'position': p[:, None]+times[None, :, None]*v[:, None]+.5*times[None, :, None]**2*raw}
