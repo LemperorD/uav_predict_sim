@@ -25,13 +25,13 @@ def read_flight(path, config, require_truth=True):
     if truth is not None and not np.isfinite(truth).all():
         raise ValueError(f'{path}: invalid truth')
     # Causal grid selection: first received observation at/after each grid instant.
-    # No interpolation from the right endpoint. Permit <=5% sampling jitter.
+    # No interpolation from the right endpoint. Permit <=20% sampling jitter by default.
     indices, next_time = [], time[0]
     for i, t in enumerate(time):
         if t < next_time-1e-7:
             continue
-        if abs(t-next_time)>config.dt*.05:
-            raise ValueError(f'{path}: sampling gap/jitter exceeds 5% dt; split the flight')
+        if abs(t-next_time)>config.dt*config.sampling_tolerance:
+            raise ValueError(f'{path}: sampling gap/jitter exceeds configured tolerance; split the flight')
         indices.append(i); next_time += config.dt
     indices = np.asarray(indices)
     return time[indices], pose[indices].astype(np.float32), None if truth is None else truth[indices].astype(np.float32)

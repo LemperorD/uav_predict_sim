@@ -16,10 +16,13 @@ class Config:
     max_rate: float = 2.0  # per body axis, rad/s
     max_residual: float = 2.0  # per world axis, m/s²
     fit_points: int = 10
+    sampling_tolerance: float = .2  # fraction of dt for causal grid selection
 
     def __post_init__(self):
         if not 3 <= self.fit_points <= self.history or self.horizon < 1 or self.hidden < 1:
             raise ValueError('Invalid history, horizon, fit_points or hidden size')
+        if not 0 <= self.sampling_tolerance <= .5:
+            raise ValueError('Sampling tolerance must be in [0,.5]')
         for value in (self.dt, self.gravity, self.max_thrust, self.max_rate, self.max_residual):
             if not torch.isfinite(torch.tensor(value)) or value <= 0:
                 raise ValueError('Physical/time parameters must be positive and finite')

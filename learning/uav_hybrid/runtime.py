@@ -30,7 +30,7 @@ class StreamingPredictor:
     def update(self, timestamp, position, quaternion):
         """Consume high-rate poses. Return True only when a new grid sample is used.
 
-        Gap/jitter >5% dt restarts warmup. Out-of-order messages are rejected.
+        Gap/jitter >tolerance*dt restarts warmup. Out-of-order messages are rejected.
         Input must already share a world frame and wxyz convention.
         """
         pose = np.asarray([*position,*quaternion],dtype=np.float32)
@@ -44,7 +44,7 @@ class StreamingPredictor:
         if timestamp < self.next_sample-1e-7:
             return False
         dt = self.model.config.dt
-        if timestamp-self.next_sample > .05*dt:
+        if timestamp-self.next_sample > self.model.config.sampling_tolerance*dt:
             self.history.clear()
             self.next_sample = timestamp
         self.history.append(pose.copy())
