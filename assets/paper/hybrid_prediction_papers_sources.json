@@ -1,0 +1,53 @@
+{
+  "checked_date": "2026-11-20",
+  "downloaded_pdf_count": 3,
+  "pending_pdf_count": 1,
+  "papers": [
+    {
+      "title": "NeuroBEM: Hybrid Aerodynamic Quadrotor Model",
+      "year": 2021,
+      "file": "2021_NeuroBEM_Hybrid_Aerodynamic_Quadrotor_Model.pdf",
+      "source_url": "https://arxiv.org/pdf/2106.08015",
+      "doi": "10.15607/RSS.2021.XVII.042",
+      "version": "arXiv v1",
+      "status": "downloaded_verified",
+      "bytes": 7946760,
+      "sha256": "beab4ea71218c12e725f4a447a4bcd613e7b8a3d688fbb88c674744f98062181",
+      "pages": 11
+    },
+    {
+      "title": "Physics-informed Neural Network for Quadrotor Dynamical Modeling",
+      "year": 2024,
+      "file": null,
+      "link_file": "2024_Physics_Informed_Neural_Network_for_Quadrotor_Dynamical_Modeling.url",
+      "source_url": "https://iris.polito.it/handle/11583/2983720",
+      "doi": "10.1016/j.robot.2023.104569",
+      "status": "download_blocked",
+      "reason": "机构库和作者公开下载入口返回HTTP 403/浏览器访问验证；出版社全文API要求密钥。尚未获得原始PDF。"
+    },
+    {
+      "title": "Physics-Informed Neural Network for Multirotor Slung Load Systems Modeling",
+      "year": 2024,
+      "file": "2024_Physics_Informed_Neural_Network_for_Multirotor_Slung_Load_Systems_Modeling.pdf",
+      "source_url": "https://arxiv.org/pdf/2405.09428",
+      "doi": "10.48550/arXiv.2405.09428",
+      "version": "arXiv v1",
+      "status": "downloaded_verified",
+      "bytes": 2655265,
+      "sha256": "b13dd389379457398e98d9736d5f0d739fe549c067aabb7ff228903631347c40",
+      "pages": 7
+    },
+    {
+      "title": "Physics-guided residual learning for phase-aware UAV trajectory prediction in urban environments",
+      "year": 2026,
+      "file": "2026_Physics_Guided_Residual_Learning_for_Phase_Aware_UAV_Trajectory_Prediction.pdf",
+      "source_url": "https://www.nature.com/articles/s41598-026-67222-5.pdf?download=1",
+      "doi": "10.1038/s41598-026-67222-5",
+      "version": "published version",
+      "status": "downloaded_verified",
+      "bytes": 8244703,
+      "sha256": "cc22490c6bfa662e8ba472b44569f15e714a11573528ff4aedec7ee312e89c4a",
+      "pages": 35
+    }
+  ]
+}
