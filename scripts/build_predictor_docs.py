@@ -98,7 +98,7 @@ def build(destination):
     add(
         "start",
         "预测器总览与接入选择",
-        """<p>这份文档直接对应当前仓库实现。正文、公式、API、图表与样式均内嵌，可将单个 HTML 文件复制到无网络设备阅读。外部文献链接仅作可选参考，不参与页面渲染。</p><div class="notice">统一约定：世界 Z 向上；位置 m、速度 m/s、加速度 m/s²、角度 rad、时间 s；R 从机体系到世界系。Python 位姿数组采用 wxyz，Eigen 构造函数为 Quaterniond(w,x,y,z)，其 coeffs() 内部顺序为 xyzw。当前 fake_drone 的 twist.angular 存放加速度，不能作为真实角速度观测。</div>"""
+        """<p>本手册仅收录推理输入为视觉三维位置、姿态及其历史差分/估计量的方法。禁止依赖外部速度、IMU、控制指令或真值输入。当前C++ IMM强制需要速度，已移出直接接入清单；以后接入由历史位姿生成的因果速度后可重新纳入，现有速度观测实验不能作为纯位姿成绩。训练监督与评分真值不属于推理输入。这份文档直接对应当前仓库实现。正文、公式、API、图表与样式均内嵌，可将单个 HTML 文件复制到无网络设备阅读。外部文献链接仅作可选参考，不参与页面渲染。</p><div class="notice">统一约定：世界 Z 向上；位置 m、速度 m/s、加速度 m/s²、角度 rad、时间 s；R 从机体系到世界系。Python 位姿数组采用 wxyz，Eigen 构造函数为 Quaterniond(w,x,y,z)，其 coeffs() 内部顺序为 xyzw。当前 fake_drone 的 twist.angular 存放加速度，不能作为真实角速度观测。</div>"""
         + table(
             ["预测器 / 模块", "观测输入", "输出 / 用途", "接入方式"],
             [
@@ -107,12 +107,6 @@ def build(destination):
                     "Pose-KF（pose_kf）",
                     "位置+姿态",
                     "等重力推力假设下的位置预测",
-                    "C++工厂 / 原ROS / Pangolin",
-                ),
-                (
-                    "IMM",
-                    "位置+速度；姿态可选",
-                    "CV/CA/body_velocity/pose_kf假设混合",
                     "C++工厂 / 原ROS / Pangolin",
                 ),
                 (
@@ -155,8 +149,8 @@ model->reset();"""
             ["API / 字段", "语义"],
             [
                 ("Observation.timestamp / position", "必须有限，时间严格递增；validate()仅检查公共必需字段"),
-                ("velocity / acceleration", "可选世界系三维观测；使用与否由算法决定"),
-                ("orientation / angular_velocity", "可选机体到世界四元数 / 机体系角速度"),
+                ("velocity / acceleration", "本范围内只能由历史视觉位置差分或滤波估计，不能来自外部速度传感器"),
+                ("orientation / angular_velocity", "视觉机体到世界四元数 / 仅由历史姿态估计的机体系角速度"),
                 ("Predictor::update(const Observation&)", "消费一个当前观测；不接收未来标签"),
                 (
                     "Predictor::predict(double step,int count) const",
@@ -203,65 +197,6 @@ gamma = [1,1,1, 1+dt*world_up_sign*(R e3)]
         + """<p class="source">src/predictor/include/predictor/Pose-KF.hpp · src/predictor/src/Pose-KF.cpp</p><p>局限：同姿态不能唯一确定推力大小；悬停/垂直机动仅靠姿态无法区分推力变化。此实现没有比推力估计状态。</p>""",
     )
     add(
-        "imm",
-        "IMM与四种运动假设",
-        """<p>IMM在同一15维误差状态[p,v,a,delta_theta,omega]上混合模型；姿态均值在SO(3)迭代计算，并运输姿态误差协方差。每轮执行交互混合→模型传播→测量校正→似然更新模型权重→混合输出。</p>"""
-        + code(
-            """prior_j = sum_i(weight_i * transition_ij)
-mixing_ij = weight_i * transition_ij / prior_j
-weight_j_new ∝ likelihood_j * prior_j
-P_mix = sum_i mixing_ij * (P_i + mean_difference_i*mean_difference_iᵀ)"""
-        )
-        + table(
-            ["假设名", "传播原理 / 过程噪声"],
-            [
-                ("cv", "p+=v*dt，a归零；积分白加速度噪声"),
-                ("ca", "p+=v*dt+.5*a*dt²，v+=a*dt；积分白jerk噪声"),
-                ("body_velocity", "机体系速度恒定，世界系速度随姿态旋转；用SO(3)积分的解析圆弧更新位置"),
-                ("pose_kf", "当前滤波姿态给出a=s*g*(R e3-e3)；位置用Euler、速度加a*dt；继承IMM公共测量校正"),
-                ("全部模型", "R_next=R Exp(omega*dt)，公共姿态和角速度误差状态，可选角速度测量"),
-            ],
-        )
-        + table(
-            ["API / 配置", "说明"],
-            [
-                (
-                    "ImmPredictor(Settings={},use_attitude=true)",
-                    "继承Predictor；update必须提供有限的position和velocity；启用姿态时必须有有效四元数",
-                ),
-                ("Settings.models", "默认[cv,ca]；非空不重复；支持自定义不可变MotionModel"),
-                (
-                    "Settings.transition / initial_probability",
-                    "可选NxN行随机矩阵（源→目标）/初始概率；默认stay_probability=.98",
-                ),
-                ("Settings.position_std / velocity_std", ".15 / .1"),
-                ("Settings.attitude_std / angular_velocity_std", ".05 / .1"),
-                (
-                    "cv_accel_density / ca_jerk_density / angular_accel_density",
-                    ".3 / 1.0 / .3",
-                ),
-                (
-                    "pose_accel_density / pose_gravity / pose_world_up_sign",
-                    ".3 / 9.81 / +1",
-                ),
-                ("Imm::update(measurement,dt)", "底层数值引擎；measurement=[p,v]"),
-                (
-                    "Imm::update(measurement,orientation,dt,angular_velocity=nullopt)",
-                    "带姿态的底层更新",
-                ),
-                (
-                    "Imm::forecast(step,count) / estimate()",
-                    "返回完整Estimate；应用层使用ImmPredictor以隐藏内部状态",
-                ),
-                (
-                    "MotionModel::name / propagate / processNoise",
-                    "自定义模型必须不可变，forecast拷贝共享模型对象",
-                ),
-            ],
-        )
-        + """<p class="notice">IMM的pose_kf是假设模型；独立PoseKF则是六状态滤波器。二者状态、更新和概率结构不同，不能视为同一个实验对象。</p>""",
-    )
-    add(
         "limm",
         "差分Transformer/LSTM与学习式IMM（LIMM）",
         """<p>上游先由历史位置作一阶、二阶差分，构造P/V/A三路序列。每一路独立归一化与预测，再转换到公共速度空间。Transformer使用编码器/因果解码器；transformer_lstm在解码后接LSTM输出层；lstm为堆叠LSTM基线。</p>"""
@@ -273,7 +208,7 @@ v_from_A = last_observed_difference_velocity + cumsum(predicted_A)*dt
 # 三路未来速度作为学习式IMM的代理观测，不是真实未来传感器读数"""
         )
         + """<p>LIMM以LSTM编码对齐的历史P/V/A，递归头输出状态、过程噪声Q和代理测量噪声R；Cholesky参数化保证协方差正定。每个预测步有可学习的行softmax转移矩阵；执行混合、Kalman/Joseph更新、似然权重和速度积分。两阶段训练：先上游，再冻结上游训练融合。</p><div class="notice">现有“差分Transformer-LSTM”是对差分序列做未来预测；它的历史V/A仍是普通差分。本轮新NeuralDifferentiator才是用神经网络估计当前导数，不能混为同一方法。</div>"""
-        + config_table("learning/uav_limm/config.py", "ModelConfig")
+        + config_table("src/predictor/learning/uav_limm/config.py", "ModelConfig")
         + code(
             """from uav_limm.config import ModelConfig
 from uav_limm.training import load_checkpoint
@@ -289,7 +224,7 @@ if stream.ready:
         )
         + """<p>StreamingPredictor不自动降采样；采样抖动超限直接报错，缺测后由调用者reset。离线resample_csv用双侧日志插值，因此不等同于实时到达采样。ExtendedMaxAbs仅从训练集拟合基础尺度，并结合当前历史扩展，不读取测试未来。</p>"""
         + code(
-            """export PYTHONPATH="$PWD/learning${PYTHONPATH:+:$PYTHONPATH}"
+            """export PYTHONPATH="$PWD/src/predictor/learning${PYTHONPATH:+:$PYTHONPATH}"
 .venv-limm/bin/python -m uav_limm.cli train --data outputs/data --output outputs/run \
   --backbone transformer_lstm --upstream-epochs 50 --fusion-epochs 50
 .venv-limm/bin/python -m uav_limm.cli evaluate --checkpoint outputs/run/model.pt \
@@ -312,7 +247,7 @@ Hybrid: c = max_thrust * sigmoid(logit(c0/max_thrust) + head_c)
         R_next = R Exp(dt*omega)"""
         )
         + """<p>Hybrid预测未来每步推力、角速度和世界加速度残差，采用SO(3)中点姿态积分。损失是位置MSE加残差/jerk正则；HybridNoReg使用同结构但关闭正则。它没有惯量与力矩状态，潜在输入与残差不能唯一物理解释。</p>"""
-        + config_table("learning/uav_hybrid/model.py", "Config")
+        + config_table("src/predictor/learning/uav_hybrid/model.py", "Config")
         + code(
             """from uav_hybrid.model import Config, Forecaster, load_model, objective, baselines
 model = Forecaster(Config(), kind="hybrid") # 或gru / gru_position
@@ -344,7 +279,7 @@ z = [c-g,u_x,u_y,u_z]
 z[k+1] = A z[k]                  # RLS VAR(1)，预测采用奇异值≤1的收缩矩阵"""
         )
         + """<div class="notice">未知任意力矩与未知惯量不能仅由位姿同时唯一辨识。给定惯量比例才能条件估计J⁻¹tau；若把比力矩定义为tau/m，还需J/m。A只是潜在输入的预测时间关联，不是旋翼物理参数或因果关系。</div>"""
-        + config_table("learning/uav_dynamics/estimator.py", "Config")
+        + config_table("src/predictor/learning/uav_dynamics/estimator.py", "Config")
         + code(
             """from uav_dynamics import Config, DynamicsEstimator
 model = DynamicsEstimator(Config())
@@ -405,15 +340,15 @@ python -m uav_dynamics.ros_node --ros-args -p observation_topic:=/measurement_po
                 ("误差指标", "ADE/FDE是欧氏距离均值；RMSE是平方误差均值开根号", "不同起点、采样、时域或测量输入的方法不可直接横向比较"),
             ],
         )
-        + """<p>Python模块尚未加入C++工厂/Pangolin算法菜单。各独立节点输出不计入原C++ metrics.json；使用各模块的单独评分入口。</p>""",
+        + """<p>学习预测器已接入C++工厂与Pangolin：prediction_algorithm选择hybrid、gru、gru_position、limm或learned_ca，配置learning_python与learning_checkpoint后使用scripts/run_simulation.sh。预热期间不生成预测；统一metrics.json评分当前模型预测终点。独立ROS节点仅供外部集成。</p>""",
     )
-    neural = ROOT / "learning/uav_differentiation/model.py"
+    neural = ROOT / "src/predictor/learning/uav_differentiation/model.py"
     if neural.exists():
         add(
             "neural",
             "学习式因果微分：LSTM与Transformer",
             """<p>NeuralDifferentiator 从固定长度的<strong>已到达历史位姿窗口</strong>估计窗口末端导数。它学习噪声下的轨迹先验，属于监督式导数估计，不是自动微分，也没有先取得真实未来再作中心差分。Transformer不属于循环网络；本实现比较两类结构。</p><p>输入位置相对最新观测平移，姿态用相对SO(3)对数；输出平滑当前位姿修正、v/a/omega/alpha。训练标签来自独立生成器，推理不需要标签。LSTM最后隐藏状态与Transformer末端token均只访问窗口内历史。模型中的多项式残差跳连保留可解释导数基线。</p>"""
-            + config_table("learning/uav_differentiation/model.py", "Config")
+            + config_table("src/predictor/learning/uav_differentiation/model.py", "Config")
             + code(
                 """from uav_differentiation.runtime import StreamingDifferentiator
 stream = StreamingDifferentiator.from_checkpoint("outputs/diff_run/LSTM_11.pt")
@@ -502,29 +437,29 @@ python -m uav_differentiation.replay --checkpoint outputs/run/TRANSFORMER_11.pt 
             + f'<img loading="lazy" src="{uri}" alt="各场景预测与ROS回放比较">',
         )
     modules = [
-        "learning/uav_limm/config.py",
-        "learning/uav_limm/backbones.py",
-        "learning/uav_limm/normalization.py",
-        "learning/uav_limm/model.py",
-        "learning/uav_limm/limm.py",
-        "learning/uav_limm/imm.py",
-        "learning/uav_limm/runtime.py",
-        "learning/uav_limm/data.py",
-        "learning/uav_limm/training.py",
-        "learning/uav_hybrid/model.py",
-        "learning/uav_hybrid/runtime.py",
-        "learning/uav_hybrid/data.py",
-        "learning/uav_dynamics/estimator.py",
-        "learning/uav_dynamics/experiment.py",
-        "learning/uav_dynamics/geometry.py",
+        "src/predictor/learning/uav_limm/config.py",
+        "src/predictor/learning/uav_limm/backbones.py",
+        "src/predictor/learning/uav_limm/normalization.py",
+        "src/predictor/learning/uav_limm/model.py",
+        "src/predictor/learning/uav_limm/limm.py",
+        "src/predictor/learning/uav_limm/imm.py",
+        "src/predictor/learning/uav_limm/runtime.py",
+        "src/predictor/learning/uav_limm/data.py",
+        "src/predictor/learning/uav_limm/training.py",
+        "src/predictor/learning/uav_hybrid/model.py",
+        "src/predictor/learning/uav_hybrid/runtime.py",
+        "src/predictor/learning/uav_hybrid/data.py",
+        "src/predictor/learning/uav_dynamics/estimator.py",
+        "src/predictor/learning/uav_dynamics/experiment.py",
+        "src/predictor/learning/uav_dynamics/geometry.py",
     ]
     if neural.exists():
         modules += [
-            "learning/uav_differentiation/model.py",
-            "learning/uav_differentiation/runtime.py",
-            "learning/uav_differentiation/data.py",
-            "learning/uav_differentiation/experiment.py",
-            "learning/uav_differentiation/replay.py",
+            "src/predictor/learning/uav_differentiation/model.py",
+            "src/predictor/learning/uav_differentiation/runtime.py",
+            "src/predictor/learning/uav_differentiation/data.py",
+            "src/predictor/learning/uav_differentiation/experiment.py",
+            "src/predictor/learning/uav_differentiation/replay.py",
         ]
     add(
         "api",
@@ -537,11 +472,11 @@ python -m uav_differentiation.replay --checkpoint outputs/run/TRANSFORMER_11.pt 
         "验证、扩展与资料",
         """<p>添加C++预测器：实现Predictor的update/predict/reset，在工厂注册名称；如需可视化诊断，再实现DiagnosticsProvider。添加Python模型：保证训练与运行时的采样、坐标、四元数顺序和模型配置一致，记录训练来源和权重。</p>"""
         + code(
-            """OPENBLAS_NUM_THREADS=1 .venv-limm/bin/python -m pytest learning/tests -q
+            """OPENBLAS_NUM_THREADS=1 .venv-limm/bin/python -m pytest src/predictor/learning/tests -q
 ctest --test-dir build/predictor --output-on-failure
 source /opt/ros/humble/setup.bash
 ROS_LOG_DIR=/tmp/dynamics_ros_logs PYTHONNOUSERSITE=1 ROS_DOMAIN_ID=96 ROS_LOCALHOST_ONLY=1 \
-  /usr/bin/python3 learning/tests/dynamics_ros_smoke.py
+  /usr/bin/python3 src/predictor/learning/tests/dynamics_ros_smoke.py
 # 重新生成本离线文档：python3 scripts/build_predictor_docs.py"""
         )
         + """<p>参考：<a href="https://arxiv.org/html/1003.2005v4#S2">Lee等：四旋翼刚体动力学</a>；<a href="https://docs.pytorch.org/docs/stable/generated/torch.nn.LSTM.html">PyTorch LSTM</a>；<a href="https://docs.pytorch.org/docs/stable/generated/torch.nn.TransformerEncoder.html">PyTorch TransformerEncoder</a>。正文API以当前仓库为准，不随外部网页变化。</p>""",
