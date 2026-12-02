@@ -1,0 +1,271 @@
+{
+  "status": "passed",
+  "prediction_files": 40,
+  "prediction_rows": 1248000,
+  "complete_origin_horizon_coverage": true,
+  "data_and_weights_sha256_verified": true,
+  "export_metric_recalculation": [
+    {
+      "file": "predictions/CV_0_test.csv.gz",
+      "rows": 31200,
+      "max_metric_delta": 5.436865402330682e-08
+    },
+    {
+      "file": "predictions/CV_0_ood.csv.gz",
+      "rows": 31200,
+      "max_metric_delta": 1.2111646796597597e-08
+    },
+    {
+      "file": "predictions/CA_0_test.csv.gz",
+      "rows": 31200,
+      "max_metric_delta": 3.702497219926215e-08
+    },
+    {
+      "file": "predictions/CA_0_ood.csv.gz",
+      "rows": 31200,
+      "max_metric_delta": 4.3963273022029625e-08
+    },
+    {
+      "file": "predictions/IMM-P_0_test.csv.gz",
+      "rows": 31200,
+      "max_metric_delta": 0.0
+    },
+    {
+      "file": "predictions/IMM-P_0_ood.csv.gz",
+      "rows": 31200,
+      "max_metric_delta": 0.0
+    },
+    {
+      "file": "predictions/Pose-KF_0_test.csv.gz",
+      "rows": 31200,
+      "max_metric_delta": 0.0
+    },
+    {
+      "file": "predictions/Pose-KF_0_ood.csv.gz",
+      "rows": 31200,
+      "max_metric_delta": 0.0
+    },
+    {
+      "file": "predictions/Dynamics-Const_0_test.csv.gz",
+      "rows": 31200,
+      "max_metric_delta": 0.0
+    },
+    {
+      "file": "predictions/Dynamics-Const_0_ood.csv.gz",
+      "rows": 31200,
+      "max_metric_delta": 0.0
+    },
+    {
+      "file": "predictions/GRU-P_11_test.csv.gz",
+      "rows": 31200,
+      "max_metric_delta": 2.2510493913330265e-08
+    },
+    {
+      "file": "predictions/GRU-P_22_test.csv.gz",
+      "rows": 31200,
+      "max_metric_delta": 4.087886118497863e-08
+    },
+    {
+      "file": "predictions/GRU-P_33_test.csv.gz",
+      "rows": 31200,
+      "max_metric_delta": 5.80826897689235e-08
+    },
+    {
+      "file": "predictions/GRU-P_11_ood.csv.gz",
+      "rows": 31200,
+      "max_metric_delta": 1.2113426262061466e-08
+    },
+    {
+      "file": "predictions/GRU-P_22_ood.csv.gz",
+      "rows": 31200,
+      "max_metric_delta": 1.8233966003755597e-08
+    },
+    {
+      "file": "predictions/GRU-P_33_ood.csv.gz",
+      "rows": 31200,
+      "max_metric_delta": 5.1808596968072607e-08
+    },
+    {
+      "file": "predictions/GRU-Pose_11_test.csv.gz",
+      "rows": 31200,
+      "max_metric_delta": 2.882543914672908e-08
+    },
+    {
+      "file": "predictions/GRU-Pose_22_test.csv.gz",
+      "rows": 31200,
+      "max_metric_delta": 4.015735366458273e-08
+    },
+    {
+      "file": "predictions/GRU-Pose_33_test.csv.gz",
+      "rows": 31200,
+      "max_metric_delta": 4.091155703100924e-08
+    },
+    {
+      "file": "predictions/GRU-Pose_11_ood.csv.gz",
+      "rows": 31200,
+      "max_metric_delta": 4.585814838975466e-08
+    },
+    {
+      "file": "predictions/GRU-Pose_22_ood.csv.gz",
+      "rows": 31200,
+      "max_metric_delta": 4.469635150883278e-08
+    },
+    {
+      "file": "predictions/GRU-Pose_33_ood.csv.gz",
+      "rows": 31200,
+      "max_metric_delta": 5.7892204363696464e-08
+    },
+    {
+      "file": "predictions/Hybrid-Reference_11_test.csv.gz",
+      "rows": 31200,
+      "max_metric_delta": 2.732108095315766e-08
+    },
+    {
+      "file": "predictions/Hybrid-Reference_22_test.csv.gz",
+      "rows": 31200,
+      "max_metric_delta": 5.230857968996361e-08
+    },
+    {
+      "file": "predictions/Hybrid-Reference_33_test.csv.gz",
+      "rows": 31200,
+      "max_metric_delta": 6.044436329233349e-08
+    },
+    {
+      "file": "predictions/Hybrid-Reference_11_ood.csv.gz",
+      "rows": 31200,
+      "max_metric_delta": 1.2330115151115706e-07
+    },
+    {
+      "file": "predictions/Hybrid-Reference_22_ood.csv.gz",
+      "rows": 31200,
+      "max_metric_delta": 7.927740419688689e-08
+    },
+    {
+      "file": "predictions/Hybrid-Reference_33_ood.csv.gz",
+      "rows": 31200,
+      "max_metric_delta": 7.246421418471982e-08
+    },
+    {
+      "file": "predictions/Velocity-GRU_11_test.csv.gz",
+      "rows": 31200,
+      "max_metric_delta": 2.962909517734147e-08
+    },
+    {
+      "file": "predictions/Velocity-GRU_22_test.csv.gz",
+      "rows": 31200,
+      "max_metric_delta": 5.5121435416083386e-08
+    },
+    {
+      "file": "predictions/Velocity-GRU_33_test.csv.gz",
+      "rows": 31200,
+      "max_metric_delta": 3.284356253629994e-08
+    },
+    {
+      "file": "predictions/Velocity-GRU_11_ood.csv.gz",
+      "rows": 31200,
+      "max_metric_delta": 6.800825858022108e-08
+    },
+    {
+      "file": "predictions/Velocity-GRU_22_ood.csv.gz",
+      "rows": 31200,
+      "max_metric_delta": 3.6808289749501455e-08
+    },
+    {
+      "file": "predictions/Velocity-GRU_33_ood.csv.gz",
+      "rows": 31200,
+      "max_metric_delta": 2.08984394234335e-08
+    },
+    {
+      "file": "predictions/LIMM-Adapted_11_test.csv.gz",
+      "rows": 31200,
+      "max_metric_delta": 8.318036215371194e-08
+    },
+    {
+      "file": "predictions/LIMM-Adapted_22_test.csv.gz",
+      "rows": 31200,
+      "max_metric_delta": 7.159872605910778e-08
+    },
+    {
+      "file": "predictions/LIMM-Adapted_33_test.csv.gz",
+      "rows": 31200,
+      "max_metric_delta": 5.4465690624283525e-08
+    },
+    {
+      "file": "predictions/LIMM-Adapted_11_ood.csv.gz",
+      "rows": 31200,
+      "max_metric_delta": 6.361483784189659e-08
+    },
+    {
+      "file": "predictions/LIMM-Adapted_22_ood.csv.gz",
+      "rows": 31200,
+      "max_metric_delta": 7.373619892447891e-08
+    },
+    {
+      "file": "predictions/LIMM-Adapted_33_ood.csv.gz",
+      "rows": 31200,
+      "max_metric_delta": 3.9526150352742206e-08
+    }
+  ],
+  "checkpoint_reload_checks": [
+    {
+      "weight": "GRU-P_11.pt",
+      "max_position_delta": 1.1920928955078125e-07
+    },
+    {
+      "weight": "GRU-P_22.pt",
+      "max_position_delta": 1.1920928955078125e-07
+    },
+    {
+      "weight": "GRU-P_33.pt",
+      "max_position_delta": 1.1920928955078125e-07
+    },
+    {
+      "weight": "GRU-Pose_11.pt",
+      "max_position_delta": 4.76837158203125e-07
+    },
+    {
+      "weight": "GRU-Pose_22.pt",
+      "max_position_delta": 9.5367431640625e-07
+    },
+    {
+      "weight": "GRU-Pose_33.pt",
+      "max_position_delta": 4.76837158203125e-07
+    },
+    {
+      "weight": "Hybrid-Reference_11.pt",
+      "max_position_delta": 2.4586915969848633e-07
+    },
+    {
+      "weight": "Hybrid-Reference_22.pt",
+      "max_position_delta": 2.682209014892578e-07
+    },
+    {
+      "weight": "Hybrid-Reference_33.pt",
+      "max_position_delta": 2.86102294921875e-06
+    },
+    {
+      "weight": "Velocity-GRU_11.pt",
+      "max_position_delta": 4.76837158203125e-07
+    },
+    {
+      "weight": "Velocity-GRU_22.pt",
+      "max_position_delta": 5.960464477539063e-08
+    },
+    {
+      "weight": "Velocity-GRU_33.pt",
+      "max_position_delta": 2.9802322387695312e-08
+    },
+    {
+      "weight": "LIMM-Adapted_11_fusion.pt",
+      "max_position_delta": 9.5367431640625e-07
+    },
+    {
+      "weight": "LIMM-Adapted_22_fusion.pt",
+      "max_position_delta": 9.5367431640625e-07
+    },
+    {
+      "weight": "LIMM-Adapted_33_fusion.pt",
+      "max_position_delta": 9.5367431640625e-07
+    }
+  ]
+}

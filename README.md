@@ -1,10 +1,40 @@
 # 无人机轨迹预测数值仿真
 
+## Windows 读论文，从这里开始
+
+**双击仓库根目录 [START_HERE.html](START_HERE.html)，进入[我要看的论文题录（13篇）](assets/paper/READING_LIST.html)。**
+题录对应的可编辑文件是 [READING_LIST.md](assets/paper/READING_LIST.md)；每日安排与阅读问题见[本周阅读计划](assets/docs/reading_plan_20261202.md)。
+
+- **论文题录**：要读哪些论文、完整题名、优先级、PDF/在线入口。
+- **Related Work中英文稿**：论文正文草稿，位于`assets/docs/related_work*.md`。
+- **BibTeX引用库**：`assets/docs/related_work.bib`，可导入文献管理软件。
+- 13篇核心文献中4篇已有本地PDF、9篇提供联网阅读入口；阅读不需要Python/ROS。
+- 复制到Windows时保留整个目录结构；便携包解压后也从`START_HERE.html`进入。用`python3 scripts/build_reading_pack.py`重新生成阅读包（输出到`outputs/uav_reading_20261202.zip`）。
+
+## 仓库内容索引
+
+| 目录 | 内容 |
+| --- | --- |
+| `src/predictor/` | 预测器、学习模型、统一benchmark和测试 |
+| `scripts/` | 运行、绘图、审计、报告归档与阅读包生成脚本 |
+| `assets/paper/` | 论文原文、核心阅读题录；课程资料另有子目录/原文件 |
+| `assets/docs/` | 研究梳理、阅读计划、中英文Related Work、BibTeX与实验协议 |
+| `assets/plan/` | 历史研究方案与公式映射 |
+| `assets/reports/` | 实验报告、图表及可随Git同步的轻量统计摘要 |
+| `outputs/` | 本地原始数据、权重与逐步预测；Git忽略，阅读无需此目录 |
+
+
 当前视觉位姿输入的方法筛选与精度对比见[视觉位姿预测方法与差分精度](assets/docs/视觉位姿预测方法与差分精度.md)。需要外部速度观测的原IMM配置不属于直接接入方案；历史实验与配置仅供追溯。
 
 生成运动轨迹，通过引用的运动学仿真器输出里程计，加入观测噪声后执行 Pose-KF / KF / IMM / 混合学习 / 纯学习轨迹预测，并通过 Pangolin 实时显示轨迹与误差曲线。
 
 - [离线 HTML：所有预测器原理与 API](assets/docs/predictors.html)
+- [现有研究材料与结论梳理](assets/docs/research_inventory_20261202.md)
+- [本周13篇核心文献与阅读安排](assets/docs/reading_plan_20261202.md)
+- [Related Work 中文正文](assets/docs/related_work.md) / [English draft](assets/docs/related_work_en.md) / [BibTeX](assets/docs/related_work.bib)
+- [九项baseline统一训练与评测](src/predictor/learning/BENCHMARK_README.md) / [正式报告](assets/reports/20261202-baseline-formal.md)
+- [Baseline 选择与统一实验协议](assets/docs/baseline_protocol.md)
+- [文献来源、输入条件与代码映射](assets/docs/related_work_matrix.md)
 - [编译、运行与结果说明](src/predictor/README.md)
 - [数值仿真配置](src/predictor/config/simulation.yaml)
 - [Pangolin 显示配置](src/predictor/config/visualization.yaml)

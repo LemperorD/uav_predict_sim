@@ -153,3 +153,7 @@ log Gaussian似然，使用Joseph形式更新P，避免显式逆和直接概率�
 
 新增独立 `uav_hybrid` 模块，输入含噪位置和四元数，使用隐含控制预测与可微动力学积分。
 详见[混合预测使用说明](HYBRID_README.md)和[实验报告](../../../assets/reports/20261119-hybrid-pose-experiment.md)。
+
+## 2026-12-02 统一baseline重训
+
+新增九项baseline与Hybrid内部参考的[统一benchmark](BENCHMARK_README.md)，包含纯位置IMM、Velocity-GRU、C++ Pose-KF有限历史回放、统一全时域评分和独立飞行聚类统计。该入口使用新的3秒历史/2秒预测协议；旧演示权重不用于新主表。中英文综述及本周阅读安排从仓库根README进入。

@@ -17,7 +17,7 @@ uav-limm = "uav_limm.cli:main"
 
 [tool.setuptools.packages.find]
 where = ["."]
-include = ["uav_limm*", "uav_hybrid*", "uav_dynamics*", "uav_differentiation*"]
+include = ["uav_limm*", "uav_hybrid*", "uav_dynamics*", "uav_differentiation*", "uav_benchmark*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
