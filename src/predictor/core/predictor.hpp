@@ -40,6 +40,8 @@ namespace predictor
     virtual ~Predictor()                                              = default;
     virtual void               update(const Observation &observation) = 0;
     virtual PositionTrajectory predict(double step, int count) const  = 0;
+    // False during history warmup or between learned sampling grid points.
+    virtual bool               ready() const { return true; }
     virtual void               reset()                                = 0;
 
    protected:

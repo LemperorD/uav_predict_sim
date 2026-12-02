@@ -1,5 +1,7 @@
 # 轨迹预测数值仿真
 
+当前视觉位姿输入的方法筛选与精度对比见[视觉位姿预测方法与差分精度](../../assets/docs/视觉位姿预测方法与差分精度.md)。需要外部速度观测的原IMM配置不属于直接接入方案；历史实验与配置仅供追溯。
+
 本项目生成已知运动轨迹，通过引用的 `poscmd_2_odom` 运动学仿真器输出里程计，再加入观测噪声并执行可配置的 Pose-KF / KF / IMM 轨迹预测。Pangolin 实时显示真实轨迹、观测、滤波估计和未来预测，结束后导出误差统计、曲线图和录像。
 
 ## 编译
@@ -264,3 +266,14 @@ PYTHONNOUSERSITE=1 /usr/bin/python3 scripts/experiment_pose_w.py --output output
 脚本以 50 Hz 记录六个条件的 40 秒数据，并调用生产 PoseKF 回放。输出真值反推的等效 w、从速度观测得到的原始/窗口诊断量、倾角、单位质量推力、加速度残差及滤波状态；这些诊断量未反馈进滤波器。通过 `--plot-only` 重绘已有目录。脚本需要系统 NumPy/SciPy/Matplotlib，C++ 工具为 `build/predictor/pose_kf_replay`。
 
 本次激烈八字中 w 约为 -0.140～1.428 m/s²，均值约 0.691，具有明显时间相关性；垂直机动约为 ±2 m/s²。均值取零不能表达这部分持续机动，单个标量推力修正也不能消除姿态方向误差。完整推导、数据字段和限制见 [w 诊断实验报告](../../assets/reports/20261111-pose-w-experiment.md)。
+
+## 学习预测器
+
+学习实现统一位于 [learning](learning/README.md)，通过相同的 `Predictor` 工厂选择。
+`prediction_algorithm` 可选 `hybrid`、`gru`、`gru_position`、`limm`、`learned_ca`；
+使用对应的 `config/hybrid.yaml`、`config/gru.yaml`、`config/limm.yaml`、`config/learned_ca.yaml` 启动。
+先 `colcon build --packages-select predictor prediction_visualize --symlink-install`，
+然后在工作区根目录执行 `scripts/run_simulation.sh --config src/predictor/config/hybrid.yaml`。
+配置权重和 Python 解释器后，无需单独启动学习节点。
+未来位置接口仍严格返回指定数量 XYZ；新增 `ready()` 表示本次更新是否已完成预热且产生新预测。
+学习模型无状态估计/协方差时保留 NaN，窗口只显示其轨迹和预测误差。

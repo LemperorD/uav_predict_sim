@@ -68,7 +68,7 @@ A 是 4×4，可表达自相关和跨通道时间关联；遗忘因子 .995、�
 在项目根目录：
 
 ```python
-# 启动脚本前设置 PYTHONPATH=learning
+# 启动脚本前设置 PYTHONPATH=src/predictor/learning
 from uav_dynamics import Config, DynamicsEstimator
 
 estimator = DynamicsEstimator(Config())
@@ -88,7 +88,7 @@ CV/CA分别保持速度/世界加速度；它们用于位置预测对照，其�
 模块本身只依赖 NumPy；可用现有 `.venv-limm/bin/python`。输出目录必须不存在，避免覆盖历史结果。
 
 ```bash
-export PYTHONPATH="$PWD/learning${PYTHONPATH:+:$PYTHONPATH}"
+export PYTHONPATH="$PWD/src/predictor/learning${PYTHONPATH:+:$PYTHONPATH}"
 OPENBLAS_NUM_THREADS=1 .venv-limm/bin/python -m uav_dynamics.experiment run \
   --output outputs/my_dynamics --duration 24 --seeds 11 22 33
 
@@ -118,7 +118,7 @@ PYTHONNOUSERSITE=1 MPLCONFIGDIR=/tmp/dynamics_plot /usr/bin/python3 scripts/plot
 ```bash
 source /opt/ros/humble/setup.bash
 source install/setup.bash
-export PYTHONPATH="$PWD/learning${PYTHONPATH:+:$PYTHONPATH}"
+export PYTHONPATH="$PWD/src/predictor/learning${PYTHONPATH:+:$PYTHONPATH}"
 PYTHONNOUSERSITE=1 OPENBLAS_NUM_THREADS=1 /usr/bin/python3 -m uav_dynamics.ros_node --ros-args \
   -p observation_topic:=/measurement_pose \
   -p prediction_topic:=/dynamics/prediction \
@@ -140,10 +140,10 @@ PYTHONNOUSERSITE=1 OPENBLAS_NUM_THREADS=1 /usr/bin/python3 -m uav_dynamics.ros_n
 验证：
 
 ```bash
-OPENBLAS_NUM_THREADS=1 .venv-limm/bin/python -m pytest learning/tests -q
+OPENBLAS_NUM_THREADS=1 .venv-limm/bin/python -m pytest src/predictor/learning/tests -q
 source /opt/ros/humble/setup.bash
 ROS_LOG_DIR=/tmp/dynamics_ros_logs PYTHONNOUSERSITE=1 OPENBLAS_NUM_THREADS=1 \
-ROS_DOMAIN_ID=96 ROS_LOCALHOST_ONLY=1 /usr/bin/python3 learning/tests/dynamics_ros_smoke.py
+ROS_DOMAIN_ID=96 ROS_LOCALHOST_ONLY=1 /usr/bin/python3 src/predictor/learning/tests/dynamics_ros_smoke.py
 ```
 
-[本次实验报告](../assets/reports/20261130-dynamics-experiment.md)
+[本次实验报告](../../../assets/reports/20261130-dynamics-experiment.md)

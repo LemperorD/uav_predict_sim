@@ -39,7 +39,9 @@ class MyPredictor final : public predictor::Predictor
 
 不包含当前位置，不返回速度、姿态、协方差或内部状态。`step` 必须为正且有限，`count` 为 1～10000。首次更新前不能预测。预测过程不能推进在线滤波状态；重复预测应得到相同结果。`reset()` 清空历史与诊断数据，之后必须接收新观测。
 
-ROS 节点只通过 `std::unique_ptr<predictor::Predictor>` 调用这三个方法，并检查输出点数与有限性。`prediction` 话题继续采用带时间戳的 `nav_msgs/Path`，仅填入预测位置。该 ROS 容器必须有姿态字段，因此填单位四元数作占位，不表示预测姿态。
+有历史窗口或采样节拍的预测器覆盖 `ready()`；仅在其返回 true 时调用 `predict()`。预热与非采样更新不发布新轨迹，也不加入待评分队列。
+
+ROS 节点通过 `std::unique_ptr<predictor::Predictor>` 调用这些方法，并检查输出点数与有限性。`prediction` 话题继续采用带时间戳的 `nav_msgs/Path`，仅填入预测位置。该 ROS 容器必须有姿态字段，因此填单位四元数作占位，不表示预测姿态。
 
 ## 现有 IMM 与新算法
 
@@ -62,3 +64,5 @@ ROS 节点只通过 `std::unique_ptr<predictor::Predictor>` 调用这三个方�
 IMM 适配器同时实现该接口。ROS 节点在算法提供诊断时才使用这些信息；算法仅实现 `Predictor` 也能发布预测轨迹、评估预测误差。缺失诊断在 CSV 中表示为 NaN，对应汇总指标为 JSON `null`；不伪造零协方差、零误差或模型概率。
 
 Pangolin 的预测轨迹只依赖位置序列。真实四旋翼仍使用仿真里程计姿态；只有算法提供姿态诊断时，估计四旋翼才有相应数据。
+
+`LearnedPredictor` 也实现同一接口，学习代码位于 `../learning`。独立 Python 进程仅负责模型推理；同步通道使预测原点与当前观测时间保持一致。

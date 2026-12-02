@@ -1,6 +1,7 @@
 .vscode/
 
 .cache/
+.pylibs/
 
 .venv*/
 *.egg-info/

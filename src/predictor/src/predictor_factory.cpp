@@ -5,8 +5,15 @@ namespace predictor
 {
   std::unique_ptr<Predictor> makePredictor(const std::string &algorithm,
                                            const Settings &imm_settings, bool use_attitude,
-                                           const PoseKFSettings &pose_settings)
+                                           const PoseKFSettings &pose_settings,
+                                           const LearningSettings &learning)
   {
+    if (algorithm == "limm" || algorithm == "hybrid" || algorithm == "gru" || algorithm == "gru_position" || algorithm == "learned_ca")
+    {
+      if (algorithm != "limm" && !use_attitude)
+        throw std::invalid_argument("Pose learning requires use_attitude: true");
+      return std::make_unique<LearnedPredictor>(algorithm, learning);
+    }
     if (algorithm == "imm")
     {
       return std::make_unique<ImmPredictor>(imm_settings, use_attitude);

@@ -34,7 +34,7 @@
     attitude_noise_std: 0.05  # local rotation, rad
     angular_velocity_noise_std: 0.10  # body axes, rad/s
     angular_accel_density: 0.30
-    prediction_algorithm: pose_kf  # imm | pose_kf | kf (position-only CV baseline)
+    prediction_algorithm: pose_kf  # imm | pose_kf | kf | hybrid | gru | gru_position | limm | learned_ca (learning examples in separate YAMLs)
     pose_kf_process_variance: 0.01  # sigma_q, variance per update (paper convention)
     pose_kf_measurement_variance: 0.1  # sigma_r, not standard deviation
     pose_kf_gravity: 9.81

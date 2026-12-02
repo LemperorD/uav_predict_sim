@@ -67,3 +67,13 @@ class PoseKFVisualization final : public PredictorVisualization
     return result;
   }
 };
+
+// Learned forecasters supply XYZ only; do not invent covariance/state panels.
+class LearnedVisualization final : public PredictorVisualization
+{
+ public:
+  std::vector<DiagnosticPanel> panels(double e, double, double) const override
+  {
+    return {{"Forecast error (after warmup)", e, {{"horizon error (m)", 16}}}};
+  }
+};

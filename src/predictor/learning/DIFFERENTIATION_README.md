@@ -1,8 +1,10 @@
 # 学习式因果微分：LSTM / Transformer
 
+当前视觉位姿输入的方法筛选与精度对比见[视觉位姿预测方法与差分精度](../../../assets/docs/视觉位姿预测方法与差分精度.md)。需要外部速度观测的原IMM配置不属于直接接入方案；历史实验与配置仅供追溯。
+
 用过去位姿窗口估计**当前**速度、加速度、机体系角速度、角加速度。模块是差分前端，可替换噪声很大的直接差分；未来控制变化仍需单独建模。
 
-[完整实验与限制](../assets/reports/20261201-neural-differentiation-experiment.md)；[单文件离线预测器手册](../assets/docs/predictors.html)。
+[完整实验与限制](../../../assets/reports/20261201-neural-differentiation-experiment.md)；[单文件离线预测器手册](../../../assets/docs/predictors.html)。
 
 ## 方法
 
@@ -52,7 +54,7 @@ model, payload = load_model(checkpoint)
 在工作区根目录运行；输出目录必须不存在。
 
 ```bash
-export PYTHONPATH="$PWD/learning${PYTHONPATH:+:$PYTHONPATH}"
+export PYTHONPATH="$PWD/src/predictor/learning${PYTHONPATH:+:$PYTHONPATH}"
 OPENBLAS_NUM_THREADS=1 .venv-limm/bin/python -m uav_differentiation.experiment generate \
   --data outputs/my_diff_data
 OPENBLAS_NUM_THREADS=1 .venv-limm/bin/python -m uav_differentiation.experiment run \
@@ -93,7 +95,7 @@ OPENBLAS_NUM_THREADS=1 .venv-limm/bin/python -m uav_differentiation.replay \
 ```bash
 PYTHONNOUSERSITE=1 MPLCONFIGDIR=/tmp/diff_plot /usr/bin/python3 scripts/plot_differentiation.py \
   --run outputs/my_diff_run --data outputs/my_diff_data --output outputs/my_diff_run/analysis.png
-OPENBLAS_NUM_THREADS=1 .venv-limm/bin/python -m pytest learning/tests -q
+OPENBLAS_NUM_THREADS=1 .venv-limm/bin/python -m pytest src/predictor/learning/tests -q
 python3 scripts/build_predictor_docs.py
 ```
 

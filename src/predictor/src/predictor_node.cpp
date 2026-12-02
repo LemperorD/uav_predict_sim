@@ -68,7 +68,10 @@ class PredictionNode : public rclcpp::Node
     s.pose_accel_density               = declare_parameter("imm_pose_accel_density", 0.3);
     s.pose_gravity                     = pose_settings.gravity;
     s.pose_world_up_sign               = pose_settings.world_up_sign;
-    filter_   = predictor::makePredictor(algorithm, s, use_attitude_, pose_settings);
+    predictor::LearningSettings learning;
+    learning.python = declare_parameter<std::string>("learning_python", "");
+    learning.worker = declare_parameter<std::string>("learning_worker", "");
+    learning.checkpoint = declare_parameter<std::string>("learning_checkpoint", "");
     settings_ = s;
 
     noise_ = declare_parameter("inject_noise", true);
@@ -82,6 +85,10 @@ class PredictionNode : public rclcpp::Node
     {
       throw std::invalid_argument("invalid prediction step/count or max_time_gap");
     }
+
+    learning.step = step_;
+    learning.count = count_;
+    filter_ = predictor::makePredictor(algorithm, s, use_attitude_, pose_settings, learning);
 
     auto dir = std::filesystem::path(declare_parameter<std::string>("output_dir", "outputs/demo"));
     std::filesystem::create_directories(dir);
@@ -306,9 +313,10 @@ class PredictionNode : public rclcpp::Node
       predictions_ << '\n';
     }
 
-    const auto future = filter_->predict(step_, count_);
-    if (future.size() != static_cast<size_t>(count_) ||
-        !std::all_of(future.begin(), future.end(), [](const auto &p) { return p.allFinite(); }))
+    const bool ready = filter_->ready();
+    const auto future = ready ? filter_->predict(step_, count_) : predictor::PositionTrajectory{};
+    if (ready && (future.size() != static_cast<size_t>(count_) ||
+        !std::all_of(future.begin(), future.end(), [](const auto &p) { return p.allFinite(); })))
     {
       throw std::runtime_error(
           "Predictor must return exactly prediction_steps finite XYZ positions");
@@ -323,7 +331,7 @@ class PredictionNode : public rclcpp::Node
     {
       forecast_std = diagnostic.forecast_endpoint_covariance->diagonal().cwiseMax(0).cwiseSqrt();
     }
-    pending_.push_back({t, t + step_ * count_, future.back(), forecast_std});
+    if (ready) pending_.push_back({t, t + step_ * count_, future.back(), forecast_std});
 
     // Estimated state is optional diagnostics, independent of the position-only prediction output.
     if (diagnostic.position.allFinite())
@@ -362,7 +370,7 @@ class PredictionNode : public rclcpp::Node
 
     nav_msgs::msg::Path path;
     path.header = m.header;
-    for (int i = 0; i < count_; ++i)
+    for (size_t i = 0; i < future.size(); ++i)
     {
       geometry_msgs::msg::PoseStamped p;
       p.header = m.header;
@@ -375,7 +383,7 @@ class PredictionNode : public rclcpp::Node
       p.pose.orientation.w = 1.0;
       path.poses.push_back(p);
     }
-    path_pub_->publish(path);
+    if (ready) path_pub_->publish(path);
 
     const Eigen::Vector3d error  = diagnostic.position - truth.head<3>();
     Eigen::Vector3d position_std = Eigen::Vector3d::Constant(predictor::Diagnostics::unavailable);

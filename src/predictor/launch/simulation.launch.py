@@ -46,10 +46,17 @@ def setup(context):
                                       if not mesh_file.is_absolute() else mesh_file)
     if not isinstance(style, dict):
         raise ValueError('visualization config must contain prediction_viewer.ros__parameters')
-    for key in ('output_dir', 'input_csv', 'ffmpeg_path'):
+    for key in ('output_dir', 'input_csv', 'ffmpeg_path', 'learning_python', 'learning_checkpoint', 'learning_worker'):
         if params.get(key):
             p = Path(params[key]).expanduser()
-            params[key] = str((config.parent / p).resolve() if not p.is_absolute() else p)
+            candidate = config.parent / p if not p.is_absolute() else p
+            # Preserve venv interpreter symlink: resolving it would select system Python.
+            params[key] = str(candidate.absolute() if key == 'learning_python' else candidate.resolve())
+    if params.get('prediction_algorithm') in ('limm', 'hybrid', 'gru', 'gru_position', 'learned_ca'):
+        params.setdefault('learning_worker', str(Path(get_package_share_directory('predictor')) / 'learning' / 'worker.py'))
+        for key in ('learning_python', 'learning_worker', 'learning_checkpoint'):
+            if not params.get(key) or not Path(params[key]).is_file():
+                raise ValueError(f'{key} must point to an existing file')
     override = LaunchConfiguration('viewer').perform(context)
     if override != 'config':
         params['show_viewer'] = override == 'true'
@@ -59,6 +66,9 @@ def setup(context):
     for key in ('window_width', 'window_height'):
         if type(params[key]) is not int or params[key] <= 0:
             raise ValueError(f'{key} must be a positive integer')
+    output_override = LaunchConfiguration('output_dir').perform(context)
+    if output_override:
+        params['output_dir'] = str(Path(output_override).expanduser().absolute())
     output = Path(params['output_dir'])
     output.mkdir(parents=True, exist_ok=True)
     # Snapshot of resolved parameters makes each run reproducible.
@@ -111,6 +121,7 @@ def generate_launch_description():
         DeclareLaunchArgument('config', default_value=default),
         DeclareLaunchArgument('visualization_config', default_value=str(
             Path(get_package_share_directory('predictor')) / 'config' / 'visualization.yaml')),
+        DeclareLaunchArgument('output_dir', default_value=''),
         DeclareLaunchArgument('viewer', default_value='config', choices=['config', 'true', 'false']),
         OpaqueFunction(function=setup),
     ])

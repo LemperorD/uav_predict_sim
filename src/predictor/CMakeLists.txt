@@ -11,7 +11,7 @@ find_package(quadrotor_msgs REQUIRED)
 add_library(imm src/imm.cpp)
 target_include_directories(imm PUBLIC $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include> $<INSTALL_INTERFACE:include>)
 target_link_libraries(imm PUBLIC Eigen3::Eigen)
-add_library(predictor_algorithms src/imm_predictor.cpp src/Pose-KF.cpp src/predictor_factory.cpp)
+add_library(predictor_algorithms src/imm_predictor.cpp src/Pose-KF.cpp src/predictor_factory.cpp src/learned_predictor.cpp)
 target_include_directories(predictor_algorithms PUBLIC
   $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}>
   $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
@@ -31,6 +31,8 @@ install(TARGETS imm predictor_algorithms EXPORT immTargets ARCHIVE DESTINATION l
 install(TARGETS predictor_node kinematic_source imm_pose_replay pose_kf_replay DESTINATION lib/${PROJECT_NAME})
 install(DIRECTORY include/ DESTINATION include)
 install(DIRECTORY core DESTINATION include)
+install(DIRECTORY learning DESTINATION share/${PROJECT_NAME}
+  PATTERN "__pycache__" EXCLUDE PATTERN "*.egg-info" EXCLUDE PATTERN ".pytest_cache" EXCLUDE)
 install(DIRECTORY config launch DESTINATION share/${PROJECT_NAME})
 install(FILES README.md DESTINATION share/${PROJECT_NAME})
 if(BUILD_TESTING)

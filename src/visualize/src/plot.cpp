@@ -87,7 +87,8 @@ int main(int argc, char **argv)
       else
         throw std::runtime_error("invalid plot option: " + option);
     }
-    if (profile != "imm" && profile != "pose_kf" && profile != "kf")
+    if (profile != "imm" && profile != "pose_kf" && profile != "kf" && profile != "limm" && profile != "hybrid" &&
+        profile != "gru" && profile != "gru_position" && profile != "learned_ca")
       throw std::runtime_error("unknown plot profile: " + profile);
     std::vector<Run> runs;
     runs.emplace_back(argv[1], label);
@@ -110,7 +111,14 @@ int main(int argc, char **argv)
     for (const auto &r : runs)
     {
       plt::named_plot(r.label + " position", r.get("t"), r.get("position_error"));
-      plt::named_plot(r.label + " horizon", r.get("t"), r.get("horizon_error"), "--");
+      std::vector<double> forecast_times, forecast_errors;
+      for (size_t i = 0; i < r.get("t").size(); ++i)
+        if (std::isfinite(r.get("horizon_error")[i]))
+        {
+          forecast_times.push_back(r.get("t")[i]);
+          forecast_errors.push_back(r.get("horizon_error")[i]);
+        }
+      plt::named_plot(r.label + " horizon", forecast_times, forecast_errors, "--");
     }
     plt::xlabel("time (s)");
     plt::ylabel("error (m)");

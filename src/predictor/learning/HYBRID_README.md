@@ -1,7 +1,7 @@
 # 基于位姿观测的混合驱动预测
 
-本模块在现有 `learning/` PyTorch 环境中实现一个**论文启发的方法级复现**：位姿历史经 GRU 编码，网络预测未知控制的代理量，再通过可微平移动力学与 SO(3) 运动学积分得到未来位置。
-[研究方案与参考文献](../assets/plan/20261119-hybrid-pose.md)；[实验报告](../assets/reports/20261119-hybrid-pose-experiment.md)。不宣称复现任何论文的原始表格数字。
+本模块在现有 `src/predictor/learning/` PyTorch 环境中实现一个**论文启发的方法级复现**：位姿历史经 GRU 编码，网络预测未知控制的代理量，再通过可微平移动力学与 SO(3) 运动学积分得到未来位置。
+[研究方案与参考文献](../../../assets/plan/20261119-hybrid-pose.md)；[实验报告](../../../assets/reports/20261119-hybrid-pose-experiment.md)。不宣称复现任何论文的原始表格数字。
 
 ## 为什么位姿可以帮助预测
 
@@ -41,7 +41,7 @@ R_next = R Exp(dt*omega)
 使用 [原 learning 环境安装步骤](README.md)，以下命令在工作区根目录运行；输出目录必须不存在：
 
 ```bash
-export PYTHONPATH="$PWD/learning${PYTHONPATH:+:$PYTHONPATH}"
+export PYTHONPATH="$PWD/src/predictor/learning${PYTHONPATH:+:$PYTHONPATH}"
 .venv-limm/bin/python -m uav_hybrid.experiment generate \
   --data outputs/my_hybrid_data --position-std .15 --attitude-std .05
 .venv-limm/bin/python -m uav_hybrid.experiment run \
@@ -80,7 +80,12 @@ ADE 是所有未来点的平均欧氏距离，FDE 是1秒终点的平均欧氏�
 对高频ROS回放，标签与输入来自相同下采样行，实际间隔存在抖动，网络仍按名义dt积分。评估应记录这一差异。
 文件至少需完整历史+预测区间。推理可不带 truth，`read_flight(...,require_truth=False)`。
 
-## ROS 在线运行
+## 统一可视化仿真
+
+执行 `scripts/run_simulation.sh --config src/predictor/config/hybrid.yaml`；纯学习模型使用 `gru.yaml`。
+配置字段、预热、权重与统计语义见[统一仿真说明](README.md#统一可视化仿真)。
+
+## 独立 ROS 集成（可选）
 
 先编译 C++ predictor；已构建工作区也可用 `cmake --build build/predictor --target predictor_node -j2`。
 原节点增加 `/measurement_pose`（Odometry），只填含噪位置和含噪姿态；不填速度/加速度。`use_attitude: false` 时不发布。
@@ -89,7 +94,7 @@ ADE 是所有未来点的平均欧氏距离，FDE 是1秒终点的平均欧氏�
 ```bash
 source /opt/ros/humble/setup.bash
 source install/setup.bash
-export PYTHONPATH="$PWD/learning${PYTHONPATH:+:$PYTHONPATH}"
+export PYTHONPATH="$PWD/src/predictor/learning${PYTHONPATH:+:$PYTHONPATH}"
 .venv-limm/bin/python -m uav_hybrid.ros_node --ros-args \
   -p checkpoint:="$PWD/outputs/my_hybrid_run/Hybrid_11.pt" \
   -p observation_topic:=/measurement_pose \
@@ -101,7 +106,7 @@ export PYTHONPATH="$PWD/learning${PYTHONPATH:+:$PYTHONPATH}"
 另一个已source终端按原流程运行 `scripts/run_simulation.sh --config /absolute/config.yaml --headless`。
 需要同一个 ROS_DOMAIN_ID。训练时间步应与推理一致。运行时间需超过预热，并保留完整未来区间才可评分。
 预测输出为未来 XYZ Path，姿态字段为单位四元数占位；可在 RViz 查看 `/hybrid/prediction`。
-**尚未加入 C++ predictor 工厂或 Pangolin 的算法选择**：原面板/metrics.json仍对应 C++ 模型，混合模型请使用本模块独立结果。
+本节独立节点的话题不接管统一仿真的统计；需要 Pangolin 和统一 metrics.json 时使用上面的统一入口。
 CSV记录选项可省略，存在时拒绝覆盖。observations记录全部DDS位姿输入，供严格重放核验。
 
 多模型在同一实际仿真CSV上评分，并核验在线预测与原始DDS输入重放完全一致：
@@ -120,9 +125,9 @@ CSV记录选项可省略，存在时拒绝覆盖。observations记录全部DDS�
 验证命令：
 
 ```bash
-.venv-limm/bin/python -m pytest learning/tests -q
+.venv-limm/bin/python -m pytest src/predictor/learning/tests -q
 ctest --test-dir build/predictor --output-on-failure
 # 已source ROS，测试独立DDS节点与离线推理的一致性
 ROS_DOMAIN_ID=94 ROS_LOCALHOST_ONLY=1 .venv-limm/bin/python \
-  learning/tests/hybrid_ros_smoke.py --checkpoint outputs/my_hybrid_run/Hybrid_11.pt
+  src/predictor/learning/tests/hybrid_ros_smoke.py --checkpoint outputs/my_hybrid_run/Hybrid_11.pt
 ```

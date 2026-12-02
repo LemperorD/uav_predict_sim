@@ -128,6 +128,8 @@ int main(int argc, char **argv)
     std::unique_ptr<PredictorVisualization> visualization;
     if (selected == "imm")
       visualization = std::make_unique<ImmVisualization>(model_names);
+    else if (selected == "limm" || selected == "hybrid" || selected == "gru" || selected == "gru_position" || selected == "learned_ca")
+      visualization = std::make_unique<LearnedVisualization>();
     else if (selected == "pose_kf" || selected == "kf")
       visualization = std::make_unique<PoseKFVisualization>();
     else
@@ -196,7 +198,11 @@ int main(int argc, char **argv)
                                                          : std::numeric_limits<double>::quiet_NaN();
               values.push_back(static_cast<float>(curve.square ? value * value : value));
             }
-            logs[i]->Log(values);
+            // Sparse learned forecasts are scored only on their sampling grid.
+            // Skip absent diagnostics so NaNs do not break every curve segment.
+            if (std::any_of(values.begin() + 1, values.end(),
+                            [](float value) { return std::isfinite(value); }))
+              logs[i]->Log(values);
           }
         });
     auto path = node->create_subscription<nav_msgs::msg::Path>(

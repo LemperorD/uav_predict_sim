@@ -74,12 +74,14 @@ def main():
     parser.add_argument('--visualization-config', type=Path,
                         default=ROOT/'src/predictor/config/visualization.yaml',
                         help='Pangolin appearance YAML (loaded at startup)')
+    parser.add_argument('--output-dir', type=Path, help='write this run to a new directory (relative to current directory)')
     parser.add_argument('--headless', action='store_true', help='disable Pangolin/video; keep numerical run and plots')
     parser.add_argument('--finalize-only', action='store_true', help='regenerate plots/metrics/video from existing data')
     args = parser.parse_args()
     config = args.config.expanduser().resolve()
     params = yaml.safe_load(config.read_text())['/**']['ros__parameters']
-    output = output_path(config.parent, params['output_dir']).resolve()
+    output = (args.output_dir.expanduser().resolve() if args.output_dir else
+              output_path(config.parent, params['output_dir']).resolve())
     output.mkdir(parents=True, exist_ok=True)
     samples = output_path(output, params.get('samples_file', 'samples.csv'))
     forecasts = output_path(output, params.get('predictions_file', 'predictions.csv'))
@@ -96,7 +98,8 @@ def main():
         if samples.exists() or forecasts.exists() or any(frames.glob('frame_*.png')):
             raise RuntimeError(f'Output already contains a run: {output}. Choose a new output_dir.')
         command = ['ros2','launch','predictor','simulation.launch.py',f'config:={config}',
-                   f'visualization_config:={args.visualization_config.expanduser().resolve()}']
+                   f'visualization_config:={args.visualization_config.expanduser().resolve()}',
+                   f'output_dir:={output}']
         if args.headless:
             command.append('viewer:=false')
         launch_log.parent.mkdir(parents=True, exist_ok=True)
@@ -117,6 +120,8 @@ def main():
         if code or 'process has died' in log_text or '[ERROR]' in log_text:
             raise RuntimeError(f'ROS run failed; inspect {launch_log}')
     result = summarize(samples, forecasts, metrics_file)
+    if params.get('prediction_algorithm') in ('limm', 'hybrid', 'gru', 'gru_position', 'learned_ca') and not result['scored_predictions']:
+        raise RuntimeError('No learned forecasts scored: check history warmup, sampling gaps and simulation duration')
     if not args.finalize_only and result['duration_s'] < float(params['duration']) - 1.0:
         raise RuntimeError('Simulation terminated before configured duration')
     env = dict(os.environ, MPLBACKEND='Agg', PYTHONNOUSERSITE='1', MPLCONFIGDIR=str(output_path(output, params.get('matplotlib_cache_dir', '.matplotlib'))))

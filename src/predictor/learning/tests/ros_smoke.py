@@ -1,6 +1,6 @@
 """Optional real DDS smoke test. Run after sourcing ROS2; not part of pytest.
 
-python learning/tests/ros_smoke.py --checkpoint outputs/.../model.pt
+python src/predictor/learning/tests/ros_smoke.py --checkpoint outputs/.../model.pt
 Use an isolated ROS_DOMAIN_ID when running alongside other applications.
 """
 import argparse
