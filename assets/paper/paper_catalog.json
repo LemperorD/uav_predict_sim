@@ -1,0 +1,966 @@
+{
+  "updated": "2026-12-03",
+  "scope": "公开文献综述；不含武器制导实现、运行参数或拦截优化",
+  "categories": [
+    {
+      "id": "01_tracking_foundations",
+      "title": "经典机动目标：随机运动模型与多模型估计"
+    },
+    {
+      "id": "02_ballistic_reentry",
+      "title": "弹道与再入目标：状态、未知输入与物理参数"
+    },
+    {
+      "id": "03_interception_prediction",
+      "title": "拦截相关文献：目标未来轨迹与概率预测"
+    },
+    {
+      "id": "04_hypersonic",
+      "title": "高超声速目标：机动模式、物理融合与稀疏观测"
+    },
+    {
+      "id": "05_derivative_tracking",
+      "title": "通用目标：数值微分与几何状态估计"
+    },
+    {
+      "id": "06_other_aerial",
+      "title": "固定翼及混合空中目标：非合作预测与不确定性"
+    },
+    {
+      "id": "07_multirotor_prediction",
+      "title": "多旋翼与非合作无人机：直接相关预测工作"
+    },
+    {
+      "id": "08_controlled_quadrotor",
+      "title": "自身/受控四旋翼：动力学学习背景"
+    },
+    {
+      "id": "09_differentiation",
+      "title": "含噪微分：基础与误差权衡"
+    },
+    {
+      "id": "10_general_surveys",
+      "title": "一般运动预测：应用与分类背景"
+    }
+  ],
+  "papers": [
+    {
+      "key": "Tang2025",
+      "title": "A learning-based interacting multiple model filter for trajectory prediction of small multirotor drones considering differential sequences",
+      "authors": "Tang, Rong and Ng, Kam K. H. and Li, Lishuai and Yang, Zhao",
+      "year": "2025",
+      "venue": "Transportation Research Part C: Emerging Technologies",
+      "doi": "10.1016/j.trc.2025.105115",
+      "category": "07_multirotor_prediction",
+      "kind": "原13篇核心阅读",
+      "priority": true,
+      "method": "§3.2差分/模型结构，Fig.3/4、IMM公式、归一化与实验协议；本地公式映射见`assets/plan/20261111-limm.md`",
+      "observations": "详见原阅读计划中的输入条件与正文边界",
+      "derivatives": "详见阅读计划及文献映射表",
+      "limitations": "非合作目标、差分序列融合；最直接竞争者",
+      "evidence": "沿用2026-12-02核对记录；本次新增内容不自动提升旧文献证据等级",
+      "focus": "§3.2差分/模型结构，Fig.3/4、IMM公式、归一化与实验协议；本地公式映射见`assets/plan/20261111-limm.md`",
+      "questions": "历史P/V/A怎样生成？各分支积分后融合什么量？哪些Q/R/转移参数可学习？",
+      "links": [
+        {
+          "label": "机构摘要/DOI",
+          "url": "https://scholars.cityu.edu.hk/en/publications/a-learning-based-interacting-multiple-model-filter-for-trajectory/"
+        },
+        {
+          "label": "已提交全文",
+          "url": "../paper/1-s2.0-S0968090X25001196-main.pdf"
+        }
+      ],
+      "added": "2026-12-02"
+    },
+    {
+      "key": "Nacar2025",
+      "title": "VECTOR: Velocity-Enhanced GRU Neural Network for Real-Time 3D UAV Trajectory Prediction",
+      "authors": "Nacar, Omer and Abdelkader, Mohamed and Ghouti, Lahouari and Gabr, Khaled and Al-Batati, Abdulrahman and Koubaa, Anis",
+      "year": "2025",
+      "venue": "Drones",
+      "doi": "10.3390/drones9010008",
+      "category": "07_multirotor_prediction",
+      "kind": "原13篇核心阅读",
+      "priority": true,
+      "method": "§1.1输入假设、§3架构、§4预处理、附录真实实验",
+      "observations": "详见原阅读计划中的输入条件与正文边界",
+      "derivatives": "详见阅读计划及文献映射表",
+      "limitations": "非合作目标、速度表示；本项目仅作Velocity-GRU适配",
+      "evidence": "沿用2026-12-02核对记录；本次新增内容不自动提升旧文献证据等级",
+      "focus": "§1.1输入假设、§3架构、§4预处理、附录真实实验",
+      "questions": "历史速度已经由传感器融合提供，还是只由含噪位置重建？速度预测如何积分？归一化如何影响量纲？",
+      "links": [
+        {
+          "label": "公开全文",
+          "url": "https://www.mdpi.com/2504-446X/9/1/8"
+        },
+        {
+          "label": "作者代码",
+          "url": "https://github.com/mzahana/drone_path_predictor_ros"
+        }
+      ],
+      "added": "2026-12-02"
+    },
+    {
+      "key": "vanBreugel2020",
+      "title": "Numerical Differentiation of Noisy Data: A Unifying Multi-Objective Optimization Framework",
+      "authors": "van Breugel, Floris and Kutz, J. Nathan and Brunton, Bingni W.",
+      "year": "2020",
+      "venue": "IEEE Access",
+      "doi": "10.1109/ACCESS.2020.3034077",
+      "category": "09_differentiation",
+      "kind": "原13篇核心阅读",
+      "priority": true,
+      "method": "方法比较、多目标优化、参数选择与频率/噪声关系",
+      "observations": "详见原阅读计划中的输入条件与正文边界",
+      "derivatives": "详见阅读计划及文献映射表",
+      "limitations": "微分问题主引文",
+      "evidence": "沿用2026-12-02核对记录；本次新增内容不自动提升旧文献证据等级",
+      "focus": "方法比较、多目标优化、参数选择与频率/噪声关系",
+      "questions": "精度、平滑和数据保真如何权衡？哪些实现使用未来样本？",
+      "links": [
+        {
+          "label": "作者论文",
+          "url": "https://arxiv.org/abs/2009.01911"
+        },
+        {
+          "label": "PyNumDiff",
+          "url": "https://github.com/florisvb/PyNumDiff"
+        }
+      ],
+      "added": "2026-12-02"
+    },
+    {
+      "key": "Islam2026",
+      "title": "Physics-guided residual learning for phase-aware UAV trajectory prediction in urban environments",
+      "authors": "Islam, Md Ashraful and Förster, Stanley and Zhang, Tianxiong and Fricke, Hartmut",
+      "year": "2026",
+      "venue": "Scientific Reports",
+      "doi": "10.1038/s41598-026-67222-5",
+      "category": "07_multirotor_prediction",
+      "kind": "原13篇核心阅读",
+      "priority": true,
+      "method": "Data-driven LSTM model、Eq.(25–31)输入和分组划分、残差框架、消融",
+      "observations": "详见原阅读计划中的输入条件与正文边界",
+      "derivatives": "详见阅读计划及文献映射表",
+      "limitations": "非合作预测后的物理融合讨论；不能直接照搬主表",
+      "evidence": "沿用2026-12-02核对记录；本次新增内容不自动提升旧文献证据等级",
+      "focus": "Data-driven LSTM model、Eq.(25–31)输入和分组划分、残差框架、消融",
+      "questions": "17维输入中哪些无法从位姿获得？风、阶段、载荷信息是否给定？物理预测与残差怎样连接？",
+      "links": [
+        {
+          "label": "出版社全文",
+          "url": "https://www.nature.com/articles/s41598-026-67222-5"
+        },
+        {
+          "label": "公开全文备选",
+          "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC13524917/"
+        },
+        {
+          "label": "已提交PDF",
+          "url": "../paper/2026_Physics_Guided_Residual_Learning_for_Phase_Aware_UAV_Trajectory_Prediction.pdf"
+        }
+      ],
+      "added": "2026-12-02"
+    },
+    {
+      "key": "Pliska2024",
+      "title": "Towards Safe Mid-Air Drone Interception: Strategies for Tracking & Capture",
+      "authors": "Pliska, Michal and Vrba, Matouš and Báča, Tomáš and Saska, Martin",
+      "year": "2024",
+      "venue": "IEEE Robotics and Automation Letters",
+      "doi": "10.1109/LRA.2024.3451768",
+      "category": "07_multirotor_prediction",
+      "kind": "原13篇核心阅读",
+      "priority": true,
+      "method": "目标状态估计、IMM与观测模型、跟踪/捕获任务",
+      "observations": "详见原阅读计划中的输入条件与正文边界",
+      "derivatives": "详见阅读计划及文献映射表",
+      "limitations": "非合作目标、估计—预测边界",
+      "evidence": "沿用2026-12-02核对记录；本次新增内容不自动提升旧文献证据等级",
+      "focus": "目标状态估计、IMM与观测模型、跟踪/捕获任务",
+      "questions": "输入传感器是什么？隐状态怎样估计？状态估计指标与轨迹预测指标有何区别？",
+      "links": [
+        {
+          "label": "作者全文",
+          "url": "https://arxiv.org/html/2405.13542v2"
+        }
+      ],
+      "added": "2026-12-02"
+    },
+    {
+      "key": "Torrente2021",
+      "title": "Data-Driven MPC for Quadrotors",
+      "authors": "Torrente, Guillem and Kaufmann, Elia and Foehn, Philipp and Scaramuzza, Davide",
+      "year": "2021",
+      "venue": "IEEE Robotics and Automation Letters",
+      "doi": "",
+      "category": "08_controlled_quadrotor",
+      "kind": "原13篇核心阅读",
+      "priority": false,
+      "method": "名义模型、GP残差和MPC连接",
+      "observations": "详见原阅读计划中的输入条件与正文边界",
+      "derivatives": "详见阅读计划及文献映射表",
+      "limitations": "自身/受控系统；不能把跟踪误差当预测ADE",
+      "evidence": "沿用2026-12-02核对记录；本次新增内容不自动提升旧文献证据等级",
+      "focus": "名义模型、GP残差和MPC连接",
+      "questions": "已知/候选控制输入如何进入预测？学习补偿哪部分误差？",
+      "links": [
+        {
+          "label": "作者论文",
+          "url": "https://arxiv.org/abs/2102.05773"
+        },
+        {
+          "label": "作者PDF",
+          "url": "https://rpg.ifi.uzh.ch/docs/RAL21_Torrente.pdf"
+        },
+        {
+          "label": "代码",
+          "url": "https://github.com/uzh-rpg/data_driven_mpc"
+        }
+      ],
+      "added": "2026-12-02"
+    },
+    {
+      "key": "Bauersfeld2021",
+      "title": "NeuroBEM: Hybrid Aerodynamic Quadrotor Model",
+      "authors": "Bauersfeld, Leonard and Kaufmann, Elia and Foehn, Philipp and Sun, Sihao and Scaramuzza, Davide",
+      "year": "2021",
+      "venue": "Robotics: Science and Systems XVII",
+      "doi": "10.15607/RSS.2021.XVII.042",
+      "category": "08_controlled_quadrotor",
+      "kind": "原13篇核心阅读",
+      "priority": false,
+      "method": "模型结构、输入量、电机与气动信息、残差",
+      "observations": "详见原阅读计划中的输入条件与正文边界",
+      "derivatives": "详见阅读计划及文献映射表",
+      "limitations": "自身动力学学习；物理+学习分工",
+      "evidence": "沿用2026-12-02核对记录；本次新增内容不自动提升旧文献证据等级",
+      "focus": "模型结构、输入量、电机与气动信息、残差",
+      "questions": "为什么需要气动先验？哪些额外输入在非合作目标上不可获得？",
+      "links": [
+        {
+          "label": "官方论文入口",
+          "url": "https://www.roboticsproceedings.org/rss17/p042.html"
+        },
+        {
+          "label": "已提交PDF",
+          "url": "../paper/2021_NeuroBEM_Hybrid_Aerodynamic_Quadrotor_Model.pdf"
+        },
+        {
+          "label": "数据说明",
+          "url": "https://rpg.ifi.uzh.ch/neuro_bem/Readme.html"
+        }
+      ],
+      "added": "2026-12-02"
+    },
+    {
+      "key": "Serrano2024",
+      "title": "Physics-Informed Neural Network for Multirotor Slung Load Systems Modeling",
+      "authors": "Serrano, Gil and Jacinto, Marcelo and Ribeiro-Gomes, Jose and Pinto, Joao and Guerreiro, Bruno J. and Bernardino, Alexandre and Cunha, Rita",
+      "year": "2024",
+      "venue": "arXiv",
+      "doi": "",
+      "category": "08_controlled_quadrotor",
+      "kind": "原13篇核心阅读",
+      "priority": false,
+      "method": "§III-B与Fig.2；Eq.(9)四项损失；未来输入",
+      "observations": "详见原阅读计划中的输入条件与正文边界",
+      "derivatives": "详见阅读计划及文献映射表",
+      "limitations": "自身/受控系统；未来输入边界",
+      "evidence": "沿用2026-12-02核对记录；本次新增内容不自动提升旧文献证据等级",
+      "focus": "§III-B与Fig.2；Eq.(9)四项损失；未来输入",
+      "questions": "解码器用下一步真实控制还是估计控制？slack允许什么失配？",
+      "links": [
+        {
+          "label": "作者全文HTML",
+          "url": "https://arxiv.org/html/2405.09428v1"
+        },
+        {
+          "label": "已提交PDF",
+          "url": "../paper/2024_Physics_Informed_Neural_Network_for_Multirotor_Slung_Load_Systems_Modeling.pdf"
+        },
+        {
+          "label": "代码数据",
+          "url": "https://github.com/GilSerrano/pinn-air"
+        }
+      ],
+      "added": "2026-12-02"
+    },
+    {
+      "key": "Xie2022",
+      "title": "Efficient and Robust Online Trajectory Prediction for Non-Cooperative Unmanned Aerial Vehicles",
+      "authors": "Xie, Guangrui and Chen, Xi",
+      "year": "2022",
+      "venue": "Journal of Aerospace Information Systems",
+      "doi": "10.2514/1.I010997",
+      "category": "07_multirotor_prediction",
+      "kind": "原13篇核心阅读",
+      "priority": false,
+      "method": "在线GPR、变化检测、数据裁剪；`Trajectory_GUCT.m`入口",
+      "observations": "详见原阅读计划中的输入条件与正文边界",
+      "derivatives": "详见阅读计划及文献映射表",
+      "limitations": "非合作预测；在线适应性补充。学位论文不视为期刊最终正文",
+      "evidence": "沿用2026-12-02核对记录；本次新增内容不自动提升旧文献证据等级",
+      "focus": "在线GPR、变化检测、数据裁剪；`Trajectory_GUCT.m`入口",
+      "questions": "如何适应机动变化？是否必须显式估计加速度？在线计算预算怎样控制？",
+      "links": [
+        {
+          "label": "期刊DOI",
+          "url": "https://doi.org/10.2514/1.I010997"
+        },
+        {
+          "label": "作者学位论文第6章",
+          "url": "https://vtechworks.lib.vt.edu/bitstream/handle/10919/98806/Xie_G_D_2020.pdf"
+        },
+        {
+          "label": "作者MATLAB代码",
+          "url": "https://github.com/GuangruiXieVT/Robust-GPR-based-online-trajectory-prediction-for-UAVs"
+        }
+      ],
+      "added": "2026-12-02"
+    },
+    {
+      "key": "Perrusquia2024RC",
+      "title": "Reservoir Computing for Drone Trajectory Intent Prediction: A Physics Informed Approach",
+      "authors": "Perrusquía, Adolfo and Guo, Weisi",
+      "year": "2024",
+      "venue": "IEEE Transactions on Cybernetics",
+      "doi": "10.1109/TCYB.2024.3379381",
+      "category": "07_multirotor_prediction",
+      "kind": "原13篇核心阅读",
+      "priority": false,
+      "method": "误差动力学、反馈线性化、稳定性证明、预测更新流程",
+      "observations": "详见原阅读计划中的输入条件与正文边界",
+      "derivatives": "详见阅读计划及文献映射表",
+      "limitations": "物理融合方式比较",
+      "evidence": "沿用2026-12-02核对记录；本次新增内容不自动提升旧文献证据等级",
+      "focus": "误差动力学、反馈线性化、稳定性证明、预测更新流程",
+      "questions": "“physics informed”指完整刚体动力学，还是误差反馈？如何取得在线反馈标签？",
+      "links": [
+        {
+          "label": "作者公开PDF",
+          "url": "https://dspace.lib.cranfield.ac.uk/bitstream/1826/21253/1/Reservoir_computing_for_drone_trajectory-2024.pdf"
+        }
+      ],
+      "added": "2026-12-02"
+    },
+    {
+      "key": "Savitzky1964",
+      "title": "Smoothing and Differentiation of Data by Simplified Least Squares Procedures",
+      "authors": "Savitzky, Abraham and Golay, Marcel J. E.",
+      "year": "1964",
+      "venue": "Analytical Chemistry",
+      "doi": "10.1021/ac60214a047",
+      "category": "09_differentiation",
+      "kind": "原13篇核心阅读",
+      "priority": false,
+      "method": "局部多项式最小二乘与微分系数",
+      "observations": "详见原阅读计划中的输入条件与正文边界",
+      "derivatives": "详见阅读计划及文献映射表",
+      "limitations": "微分基础；本文工程因果版本需单独说明",
+      "evidence": "沿用2026-12-02核对记录；本次新增内容不自动提升旧文献证据等级",
+      "focus": "局部多项式最小二乘与微分系数",
+      "questions": "中心窗口与末端窗口何时可用？多项式阶数/窗长影响什么？",
+      "links": [
+        {
+          "label": "出版社/DOI",
+          "url": "https://pubs.acs.org/doi/full/10.1021/ac60214a047"
+        }
+      ],
+      "added": "2026-12-02"
+    },
+    {
+      "key": "Levant1998",
+      "title": "Robust exact differentiation via sliding mode technique",
+      "authors": "Levant, Arie",
+      "year": "1998",
+      "venue": "Automatica",
+      "doi": "10.1016/S0005-1098(97)00209-4",
+      "category": "09_differentiation",
+      "kind": "原13篇核心阅读",
+      "priority": false,
+      "method": "有限时间收敛、噪声误差界与正则条件",
+      "observations": "详见原阅读计划中的输入条件与正文边界",
+      "derivatives": "详见阅读计划及文献映射表",
+      "limitations": "鲁棒实时微分理论",
+      "evidence": "沿用2026-12-02核对记录；本次新增内容不自动提升旧文献证据等级",
+      "focus": "有限时间收敛、噪声误差界与正则条件",
+      "questions": "理论“exact”依赖什么假设？离散采样/噪声后仍能声称精确吗？",
+      "links": [
+        {
+          "label": "作者公开原文",
+          "url": "https://www.tau.ac.il/~levant/dfr.pdf"
+        },
+        {
+          "label": "DOI",
+          "url": "https://doi.org/10.1016/S0005-1098(97"
+        }
+      ],
+      "added": "2026-12-02"
+    },
+    {
+      "key": "Rudenko2020",
+      "title": "Human Motion Trajectory Prediction: A Survey",
+      "authors": "Rudenko, Andrey and Palmieri, Luigi and Herman, Michael and Kitani, Kris M. and Gavrila, Dariu M. and Arras, Kai O.",
+      "year": "2020",
+      "venue": "The International Journal of Robotics Research",
+      "doi": "10.1177/0278364920917446",
+      "category": "10_general_surveys",
+      "kind": "原13篇核心阅读",
+      "priority": false,
+      "method": "分类与应用，略读",
+      "observations": "详见原阅读计划中的输入条件与正文边界",
+      "derivatives": "详见阅读计划及文献映射表",
+      "limitations": "开头领域概述，控制在1–2句",
+      "evidence": "沿用2026-12-02核对记录；本次新增内容不自动提升旧文献证据等级",
+      "focus": "分类与应用，略读",
+      "questions": "哪些分类可迁移到无人机？哪些人类交互/意图问题与本文无关？",
+      "links": [
+        {
+          "label": "作者论文",
+          "url": "https://arxiv.org/abs/1905.06113"
+        }
+      ],
+      "added": "2026-12-02"
+    },
+    {
+      "key": "Singer1970",
+      "category": "01_tracking_foundations",
+      "title": "Estimating Optimal Tracking Filter Performance for Manned Maneuvering Targets",
+      "authors": "Singer, Robert A.",
+      "year": "1970",
+      "venue": "IEEE Transactions on Aerospace and Electronic Systems",
+      "doi": "10.1109/TAES.1970.310128",
+      "kind": "随机运动模型 / 跟踪基础",
+      "method": "将机动的不确定性纳入目标运动模型，并采用Kalman滤波评价状态估计精度。",
+      "observations": "距离、方位、仰角等传感器观测组合。",
+      "derivatives": "速度和加速度属于待估状态，而非必须直接提供的测量。",
+      "limitations": "跟踪滤波基础文献；不能把稳态滤波精度当作任意长时域预测精度。",
+      "evidence": "出版社摘要与题录核对；本次未读取全文",
+      "priority": true,
+      "focus": "先读摘要、问题定义、方法框架和评价指标",
+      "questions": "当前状态估计与未来预测是否分开？输入中哪些是观测、估计或额外先验？物理结构与学习模块分别承担什么？",
+      "links": [
+        {
+          "label": "原始来源 / DOI",
+          "url": "https://ieeexplore.ieee.org/abstract/document/4103555/authors"
+        }
+      ],
+      "added": "2026-12-03"
+    },
+    {
+      "key": "Blom1988",
+      "category": "01_tracking_foundations",
+      "title": "The Interacting Multiple Model Algorithm for Systems with Markovian Switching Coefficients",
+      "authors": "Blom, Henk A. P. and Bar-Shalom, Yaakov",
+      "year": "1988",
+      "venue": "IEEE Transactions on Automatic Control",
+      "doi": "10.1109/9.1299",
+      "kind": "多模型滤波基础",
+      "method": "以多模型和模式切换处理单一模型难以覆盖的动态行为，是IMM的基础来源。",
+      "observations": "状态空间模型下的测量序列；不是特定飞行器传感器方案。",
+      "derivatives": "状态在多个模型下递推估计；不是对位置直接作高阶差分。",
+      "limitations": "原文入口受限；只用于IMM出处和总体定位，不展开未核实实现细节。",
+      "evidence": "题录由作者原文及后续论文参考文献交叉核对；原文入口受限",
+      "priority": false,
+      "focus": "先读摘要、问题定义、方法框架和评价指标",
+      "questions": "当前状态估计与未来预测是否分开？输入中哪些是观测、估计或额外先验？物理结构与学习模块分别承担什么？",
+      "links": [
+        {
+          "label": "原始来源 / DOI",
+          "url": "https://doi.org/10.1109/9.1299"
+        }
+      ],
+      "added": "2026-12-03"
+    },
+    {
+      "key": "Li2003Models",
+      "category": "01_tracking_foundations",
+      "title": "Survey of Maneuvering Target Tracking. Part I: Dynamic Models",
+      "authors": "Li, X. Rong and Jilkov, Vesselin P.",
+      "year": "2003",
+      "venue": "IEEE Transactions on Aerospace and Electronic Systems",
+      "doi": "10.1109/TAES.2003.1261132",
+      "kind": "目标运动模型综述",
+      "method": "梳理机动目标运动模型；用作比较不同运动假设的总入口。",
+      "observations": "跨传感器的目标跟踪问题。",
+      "derivatives": "重点阅读速度、加速度与转弯相关状态的建模假设。",
+      "limitations": "本次正文入口受限；不据题录宣称某个模型在本文数据上最优。",
+      "evidence": "题录及原始研究参考文献核对；全文待阅读",
+      "priority": true,
+      "focus": "先读摘要、问题定义、方法框架和评价指标",
+      "questions": "当前状态估计与未来预测是否分开？输入中哪些是观测、估计或额外先验？物理结构与学习模块分别承担什么？",
+      "links": [
+        {
+          "label": "原始来源 / DOI",
+          "url": "https://doi.org/10.1109/TAES.2003.1261132"
+        }
+      ],
+      "added": "2026-12-03"
+    },
+    {
+      "key": "Li2005Multiple",
+      "category": "01_tracking_foundations",
+      "title": "Survey of Maneuvering Target Tracking. Part V: Multiple-Model Methods",
+      "authors": "Li, X. Rong and Jilkov, Vesselin P.",
+      "year": "2005",
+      "venue": "IEEE Transactions on Aerospace and Electronic Systems",
+      "doi": "10.1109/TAES.2005.1561886",
+      "kind": "多模型方法综述",
+      "method": "系统比较多个模型/滤波器同时工作的估计方法及其结构变化。",
+      "observations": "通用机动目标的测量序列。",
+      "derivatives": "把导数状态估计与运动模式不确定性一起处理。",
+      "limitations": "综述中的模型协作不是目标主动共享信息的“合作”。",
+      "evidence": "出版社摘要与题录核对；本次未读取全文",
+      "priority": false,
+      "focus": "先读摘要、问题定义、方法框架和评价指标",
+      "questions": "当前状态估计与未来预测是否分开？输入中哪些是观测、估计或额外先验？物理结构与学习模块分别承担什么？",
+      "links": [
+        {
+          "label": "原始来源 / DOI",
+          "url": "https://ieeexplore.ieee.org/abstract/document/1561886"
+        }
+      ],
+      "added": "2026-12-03"
+    },
+    {
+      "key": "Li2010Ballistic",
+      "category": "02_ballistic_reentry",
+      "title": "Survey of Maneuvering Target Tracking. Part II: Motion Models of Ballistic and Space Targets",
+      "authors": "Li, X. Rong and Jilkov, Vesselin P.",
+      "year": "2010",
+      "venue": "IEEE Transactions on Aerospace and Electronic Systems",
+      "doi": "10.1109/TAES.2010.5417150",
+      "kind": "弹道/空间目标模型综述",
+      "method": "弹道和空间目标运动建模的综述入口，便于理解不同飞行阶段的先验差异。",
+      "observations": "目标跟踪中的外部观测；具体测量依论文设置。",
+      "derivatives": "阅读时核对运动状态与未知参数是否联合估计。",
+      "limitations": "已核对2010期刊题录；2001同系列会议版本不等同于最终期刊全文。",
+      "evidence": "期刊题录与原作者早期会议摘要交叉核对；2010全文未读取",
+      "priority": false,
+      "focus": "先读摘要、问题定义、方法框架和评价指标",
+      "questions": "当前状态估计与未来预测是否分开？输入中哪些是观测、估计或额外先验？物理结构与学习模块分别承担什么？",
+      "links": [
+        {
+          "label": "原始来源 / DOI",
+          "url": "https://doi.org/10.1109/TAES.2010.5417150"
+        },
+        {
+          "label": "原作者早期会议稿（2001，非2010最终版）",
+          "url": "https://citeseerx.ist.psu.edu/document?doi=0bba28b3f0c6bf64714e2d4943b8cf5b71e3dce7&repid=rep1&type=pdf"
+        }
+      ],
+      "added": "2026-12-03"
+    },
+    {
+      "key": "Huang2014Reentry",
+      "category": "02_ballistic_reentry",
+      "title": "Estimator Design for Re-entry Targets",
+      "authors": "Huang, Chun-Wei and Lin, Chun-Liang and Lin, Yu-Ping",
+      "year": "2014",
+      "venue": "ISA Transactions",
+      "doi": "10.1016/j.isatra.2013.11.010",
+      "kind": "再入目标状态 / 未知输入估计",
+      "method": "结合输入估计与EKF，研究再入目标运动状态及未知物理量的估计。",
+      "observations": "地基雷达观测。",
+      "derivatives": "显式估计位置、速度、机动加速度与弹道系数。",
+      "limitations": "主要是估计器研究；不直接证明未来整条轨迹的多步预测能力。",
+      "evidence": "出版社原文摘要与题录核对；全文未读取",
+      "priority": true,
+      "focus": "先读摘要、问题定义、方法框架和评价指标",
+      "questions": "当前状态估计与未来预测是否分开？输入中哪些是观测、估计或额外先验？物理结构与学习模块分别承担什么？",
+      "links": [
+        {
+          "label": "原始来源 / DOI",
+          "url": "https://doi.org/10.1016/j.isatra.2013.11.010"
+        }
+      ],
+      "added": "2026-12-03"
+    },
+    {
+      "key": "Wang2017Boost",
+      "category": "02_ballistic_reentry",
+      "title": "Trajectory Estimation for Ballistic Missile in Boost Stage Using Robust Filtering",
+      "authors": "Wang, Xiaogang and Qin, Wutao and Bai, Yuliang and Cui, Naigang",
+      "year": "2017",
+      "venue": "IET Radar, Sonar & Navigation",
+      "doi": "10.1049/iet-rsn.2016.0335",
+      "kind": "助推段鲁棒跟踪",
+      "method": "研究非高斯观测噪声下的鲁棒非线性滤波。",
+      "observations": "星载视线观测；与直接三维位置输入不同。",
+      "derivatives": "用非线性状态模型从外部观测递推估计。",
+      "limitations": "题名中的trajectory estimation主要是跟踪估计；不等于长时域轨迹forecasting。",
+      "evidence": "出版社摘要与题录核对",
+      "priority": false,
+      "focus": "先读摘要、问题定义、方法框架和评价指标",
+      "questions": "当前状态估计与未来预测是否分开？输入中哪些是观测、估计或额外先验？物理结构与学习模块分别承担什么？",
+      "links": [
+        {
+          "label": "原始来源 / DOI",
+          "url": "https://ietresearch.onlinelibrary.wiley.com/doi/10.1049/iet-rsn.2016.0335"
+        }
+      ],
+      "added": "2026-12-03"
+    },
+    {
+      "key": "Zang2025DKTP",
+      "category": "02_ballistic_reentry",
+      "title": "Trajectory Prediction Algorithm of Ballistic Missile Driven by Data and Knowledge",
+      "authors": "Zang, Hongyan and Gao, Changsheng and Hu, Yudong and Jing, Wuxing",
+      "year": "2025",
+      "venue": "Defence Technology",
+      "doi": "10.1016/j.dt.2025.02.001",
+      "kind": "弹道目标 / 知识与学习融合预测",
+      "method": "结合知识驱动运动模型与神经网络参数映射，用于未来轨迹预测。",
+      "observations": "跟踪阶段获得的目标运动状态；不能视为原始含噪位置直接输入。",
+      "derivatives": "前端状态获取与后端模型预测分开，需要分别审视。",
+      "limitations": "已存在“学习运动参数+物理模型预测”先例；未比较作者数字与本项目结果。",
+      "evidence": "出版社摘要核对；公开原文方法框架可查；未复现实验",
+      "priority": true,
+      "focus": "先读摘要、问题定义、方法框架和评价指标",
+      "questions": "当前状态估计与未来预测是否分开？输入中哪些是观测、估计或额外先验？物理结构与学习模块分别承担什么？",
+      "links": [
+        {
+          "label": "原始来源 / DOI",
+          "url": "https://www.sciencedirect.com/science/article/pii/S2214914725000406"
+        }
+      ],
+      "added": "2026-12-03"
+    },
+    {
+      "key": "Satir2021",
+      "category": "03_interception_prediction",
+      "title": "Nonlinear Model Based Guidance with Deep Learning Based Target Trajectory Prediction Against Aerial Agile Attack Patterns",
+      "authors": "Satir, A. Sadik and Demir, Umut and Sever, Gulay Goktas and Ure, N. Kemal",
+      "year": "2021",
+      "venue": "American Control Conference / author arXiv version",
+      "doi": "",
+      "kind": "预测与下游任务耦合",
+      "method": "利用LSTM学习模拟机动模式，作为下游预测控制的信息来源。",
+      "observations": "模拟机动序列；观测噪声及可用状态需阅读全文核对。",
+      "derivatives": "研究包含目标加速度预测，但不能默认等于从含噪位置恢复当前加速度。",
+      "limitations": "主要下游指标包含脱靶量；不与本文ADE/FDE直接混合。",
+      "evidence": "作者预印本摘要与ACC接收说明核对",
+      "priority": false,
+      "focus": "先读摘要、问题定义、方法框架和评价指标",
+      "questions": "当前状态估计与未来预测是否分开？输入中哪些是观测、估计或额外先验？物理结构与学习模块分别承担什么？",
+      "links": [
+        {
+          "label": "原始来源 / DOI",
+          "url": "https://arxiv.org/abs/2104.02491"
+        }
+      ],
+      "added": "2026-12-03"
+    },
+    {
+      "key": "Schneider2024",
+      "category": "03_interception_prediction",
+      "title": "Trajectory Prediction for Missile Targets: A Probabilistic Approach Using Machine Learning",
+      "authors": "Schneider, Marc and Loureiro, Renato and Cunis, Torbjørn and Fichter, Walter",
+      "year": "2024",
+      "venue": "Proceedings of the CEAS EuroGNC Conference",
+      "doi": "10.82124/CEAS-GNC-2024-103",
+      "kind": "概率目标未来位置预测",
+      "method": "用条件归一化流学习目标未来位置的概率分布，显式保留随机机动的不确定性。",
+      "observations": "预测时间与描述目标动态的条件参数。",
+      "derivatives": "重点不是数值微分；需要核对条件状态和参数的获取方式。",
+      "limitations": "包含随机、确定性和弹道目标的模拟概念验证；不是只给位置即可适用的保证。",
+      "evidence": "会议官方摘要、作者信息与BibTeX核对",
+      "priority": true,
+      "focus": "先读摘要、问题定义、方法框架和评价指标",
+      "questions": "当前状态估计与未来预测是否分开？输入中哪些是观测、估计或额外先验？物理结构与学习模块分别承担什么？",
+      "links": [
+        {
+          "label": "原始来源 / DOI",
+          "url": "https://eurognc.ceas.org/archive/EuroGNC2024/html/CEAS-GNC-2024-103.html"
+        }
+      ],
+      "added": "2026-12-03"
+    },
+    {
+      "key": "Schneider2025",
+      "category": "03_interception_prediction",
+      "title": "Virtual Target Trajectory Prediction for Stochastic Targets",
+      "authors": "Schneider, Marc and Loureiro, Renato and Cunis, Torbjørn and Fichter, Walter",
+      "year": "2025",
+      "venue": "Journal of Guidance, Control, and Dynamics / author arXiv version",
+      "doi": "",
+      "kind": "概率/多分支目标轨迹",
+      "method": "预测未来位置分布，并用代表性轨迹表达多种可能未来。",
+      "observations": "初始状态和动态参数等条件；来自轨迹数据训练。",
+      "derivatives": "不直接解决含噪位姿到高阶导数的统一恢复问题。",
+      "limitations": "与2024会议工作是相关研究线，不能当作两个完全独立的技术家族。",
+      "evidence": "作者摘要与方法引言核对；arXiv注明2025-11-24期刊在线发表",
+      "priority": false,
+      "focus": "先读摘要、问题定义、方法框架和评价指标",
+      "questions": "当前状态估计与未来预测是否分开？输入中哪些是观测、估计或额外先验？物理结构与学习模块分别承担什么？",
+      "links": [
+        {
+          "label": "原始来源 / DOI",
+          "url": "https://arxiv.org/html/2504.01851v2"
+        },
+        {
+          "label": "作者版本与出版状态",
+          "url": "https://arxiv.org/abs/2504.01851"
+        }
+      ],
+      "added": "2026-12-03"
+    },
+    {
+      "key": "Zhang2022HGV",
+      "category": "04_hypersonic",
+      "title": "Motion State Recognition and Trajectory Prediction of Hypersonic Glide Vehicle Based on Deep Learning",
+      "authors": "Zhang, Junbiao and Xiong, Jiajun and Li, Lingzhi and Xi, Qiushi and Chen, Xin and Li, Fan",
+      "year": "2022",
+      "venue": "IEEE Access",
+      "doi": "10.1109/ACCESS.2022.3150830",
+      "kind": "运动模式识别与轨迹预测",
+      "method": "将运动状态识别与未来轨迹预测作为关联模块。",
+      "observations": "历史飞行状态序列；具体雷达处理条件需要阅读全文确认。",
+      "derivatives": "不应从网络名称推断其已经解决高阶导数观测问题。",
+      "limitations": "出版社入口受限；仅依据原文摘要和题录给出高层定位。",
+      "evidence": "原文摘要/题录核对；出版社入口受限",
+      "priority": false,
+      "focus": "先读摘要、问题定义、方法框架和评价指标",
+      "questions": "当前状态估计与未来预测是否分开？输入中哪些是观测、估计或额外先验？物理结构与学习模块分别承担什么？",
+      "links": [
+        {
+          "label": "原始来源 / DOI",
+          "url": "https://doi.org/10.1109/ACCESS.2022.3150830"
+        }
+      ],
+      "added": "2026-12-03"
+    },
+    {
+      "key": "Li2022Intent",
+      "category": "04_hypersonic",
+      "title": "Intelligent Trajectory Prediction Algorithm for Reentry Glide Target Based on Intention Inference",
+      "authors": "Li, Mingjie and Zhou, Chijun and Shao, Lei and Lei, Humin and Luo, Changxin",
+      "year": "2022",
+      "venue": "Applied Sciences",
+      "doi": "10.3390/app122110796",
+      "kind": "意图与参数预测",
+      "method": "结合参数预测与意图推断，利用额外场景先验描述未来运动。",
+      "observations": "历史飞行数据及场景/候选意图信息。",
+      "derivatives": "涉及参数估计与预测，不能简化成仅用位置的一次差分。",
+      "limitations": "场景和意图先验比本文位姿输入更强；不直接作为同输入对照。",
+      "evidence": "出版社摘要与题录核对",
+      "priority": false,
+      "focus": "先读摘要、问题定义、方法框架和评价指标",
+      "questions": "当前状态估计与未来预测是否分开？输入中哪些是观测、估计或额外先验？物理结构与学习模块分别承担什么？",
+      "links": [
+        {
+          "label": "原始来源 / DOI",
+          "url": "https://www.mdpi.com/2076-3417/12/21/10796"
+        }
+      ],
+      "added": "2026-12-03"
+    },
+    {
+      "key": "Lu2024PhysNODE",
+      "category": "04_hypersonic",
+      "title": "Enhanced Trajectory Forecasting for Hypersonic Glide Vehicle via Physics-Embedded Neural ODE",
+      "authors": "Lu, Shaoning and Qian, Yue",
+      "year": "2024",
+      "venue": "Drones",
+      "doi": "10.3390/drones8080377",
+      "kind": "物理嵌入 / Neural ODE",
+      "method": "由网络表示未知气动相关量，并与物理状态传播结合，区别于仅加物理损失。",
+      "observations": "可观测飞行状态，包含速度等信息；不是纯位置观测设定。",
+      "derivatives": "物理方程中的状态导数与从含噪位置估计导数是两个问题。",
+      "limitations": "验证来自模拟HGV数据；数据需向作者申请，不能称公开可复现基准。",
+      "evidence": "出版社摘要及方法/数据可用性段落核对",
+      "priority": true,
+      "focus": "先读摘要、问题定义、方法框架和评价指标",
+      "questions": "当前状态估计与未来预测是否分开？输入中哪些是观测、估计或额外先验？物理结构与学习模块分别承担什么？",
+      "links": [
+        {
+          "label": "原始来源 / DOI",
+          "url": "https://www.mdpi.com/2504-446x/8/8/377"
+        }
+      ],
+      "added": "2026-12-03"
+    },
+    {
+      "key": "Liang2025Maneuver",
+      "category": "04_hypersonic",
+      "title": "Trajectory Prediction Algorithm Based on Maneuver Analysis for Hypersonic Glide Vehicles in a Deep Neural Network",
+      "authors": "Liang, Xinru and Gao, Changsheng and Jing, Wuxing",
+      "year": "2025",
+      "venue": "Astrodynamics",
+      "doi": "10.1007/s42064-024-0257-x",
+      "kind": "机动模式分析 / 序列预测",
+      "method": "分析机动模式后使用不同序列预测思路，并引入学习模型处理复杂模式。",
+      "observations": "历史飞行状态及机动相关特征。",
+      "derivatives": "特征由何种测量/估计器获得，仍需阅读全文核对。",
+      "limitations": "2025正式卷期；DOI中的2024不是卷期年份。无原文同协议数值复现。",
+      "evidence": "出版社摘要及2025卷期元数据核对",
+      "priority": false,
+      "focus": "先读摘要、问题定义、方法框架和评价指标",
+      "questions": "当前状态估计与未来预测是否分开？输入中哪些是观测、估计或额外先验？物理结构与学习模块分别承担什么？",
+      "links": [
+        {
+          "label": "原始来源 / DOI",
+          "url": "https://www.sciopen.com/article/10.1007/s42064-024-0257-x"
+        }
+      ],
+      "added": "2026-12-03"
+    },
+    {
+      "key": "Lian2025Partial",
+      "category": "04_hypersonic",
+      "title": "Hypersonic Trajectory Prediction Based on Partially Observable Information",
+      "authors": "Lian, Fangjia and Li, Bangjie and Yang, Qisong and Zhao, Jiufen",
+      "year": "2025",
+      "venue": "Advances in Space Research",
+      "doi": "10.1016/j.asr.2025.07.039",
+      "kind": "稀疏观测 / 物理信息学习",
+      "method": "以DCAR框架研究稀疏遥测下的再入轨迹预测。",
+      "observations": "部分可观测/稀疏遥测信息；具体状态通道未核实。",
+      "derivatives": "不能将“部分可观测”自动解释为“仅含噪位置”。",
+      "limitations": "论文摘要面向再入预测；非合作性需按输入条件判断，而非按目标类别判断。",
+      "evidence": "出版社索引摘要核对；本次全文访问失败",
+      "priority": false,
+      "focus": "先读摘要、问题定义、方法框架和评价指标",
+      "questions": "当前状态估计与未来预测是否分开？输入中哪些是观测、估计或额外先验？物理结构与学习模块分别承担什么？",
+      "links": [
+        {
+          "label": "原始来源 / DOI",
+          "url": "https://www.sciencedirect.com/science/article/pii/S0273117725007744"
+        }
+      ],
+      "added": "2026-12-03"
+    },
+    {
+      "key": "Cai2026Missing",
+      "category": "04_hypersonic",
+      "title": "Convolutional Interactive Learning Network with Auxiliary Features for Hypersonic Glide Vehicle Trajectory Prediction under Data Missing Scenarios",
+      "authors": "Cai, Yuepeng and Zhuang, Xuebin and Zhong, Yuanfu and Xie, Heng",
+      "year": "2026",
+      "venue": "Aerospace Science and Technology",
+      "doi": "10.1016/j.ast.2026.112222",
+      "kind": "缺测鲁棒性 / 辅助特征",
+      "method": "研究辅助特征与卷积交互学习在缺测轨迹预测中的作用。",
+      "observations": "含缺测的历史序列和辅助特征。",
+      "derivatives": "辅助量是否由位置派生、是否用未来补值，需要阅读全文审计。",
+      "limitations": "只作前沿补充，不据摘要编造架构、缺测填补流程或因果性结论。",
+      "evidence": "出版社摘要、题名和2026卷期核对；全文未读取",
+      "priority": false,
+      "focus": "先读摘要、问题定义、方法框架和评价指标",
+      "questions": "当前状态估计与未来预测是否分开？输入中哪些是观测、估计或额外先验？物理结构与学习模块分别承担什么？",
+      "links": [
+        {
+          "label": "原始来源 / DOI",
+          "url": "https://www.sciencedirect.com/science/article/pii/S1270963826006024"
+        }
+      ],
+      "added": "2026-12-03"
+    },
+    {
+      "key": "Verma2025",
+      "category": "05_derivative_tracking",
+      "title": "Target Tracking Using the Invariant Extended Kalman Filter with Numerical Differentiation for Estimating Curvature and Torsion",
+      "authors": "Verma, Shashank and Bernstein, Dennis S.",
+      "year": "2025",
+      "venue": "American Control Conference / author arXiv version",
+      "doi": "",
+      "kind": "通用跟踪 / 实时数值微分",
+      "method": "实时数值微分估计运动导数，并结合几何运动表示与IEKF进行目标跟踪。",
+      "observations": "位置观测；导数并非假定可直接获得。",
+      "derivatives": "明确估计速度、加速度与jerk，再用于运动状态估计。",
+      "limitations": "是“数值微分+状态估计”的直接先例，但主要评价跟踪，不能自动当作未来轨迹预测结论。",
+      "evidence": "作者摘要和ACC原文首页核对",
+      "priority": true,
+      "focus": "先读摘要、问题定义、方法框架和评价指标",
+      "questions": "当前状态估计与未来预测是否分开？输入中哪些是观测、估计或额外先验？物理结构与学习模块分别承担什么？",
+      "links": [
+        {
+          "label": "原始来源 / DOI",
+          "url": "https://arxiv.org/abs/2501.04262"
+        },
+        {
+          "label": "作者公开ACC原文",
+          "url": "https://dsbaero.engin.umich.edu/wp-content/uploads/sites/441/2025/08/ShashankACC2025_targettracking-1.pdf"
+        }
+      ],
+      "added": "2026-12-03"
+    },
+    {
+      "key": "Kang2017",
+      "category": "06_other_aerial",
+      "title": "Sense and Avoid Based on Visual Pose Estimation for Small UAS",
+      "authors": "Kang, Changkoo and Davis, Jason and Woolsey, Craig A. and Choi, Seongim",
+      "year": "2017",
+      "venue": "IEEE/RSJ International Conference on Intelligent Robots and Systems",
+      "doi": "",
+      "kind": "固定翼 / 位姿辅助预测",
+      "method": "视觉目标位姿与运动预测相结合的固定翼案例。",
+      "observations": "视觉位置与姿态估计；与多旋翼模型不同。",
+      "derivatives": "姿态可补充运动推断，但不代表导数或未来控制都已知。",
+      "limitations": "从旧补充文献提升为分类阅读项；本次原文入口受限，沿用此前核对记录。",
+      "evidence": "沿用2026-12-02记录；本次未重新读到原文",
+      "priority": false,
+      "focus": "先读摘要、问题定义、方法框架和评价指标",
+      "questions": "当前状态估计与未来预测是否分开？输入中哪些是观测、估计或额外先验？物理结构与学习模块分别承担什么？",
+      "links": [
+        {
+          "label": "原始来源 / DOI",
+          "url": "https://par.nsf.gov/servlets/purl/10051493"
+        }
+      ],
+      "added": "2026-12-03"
+    },
+    {
+      "key": "Badve2021",
+      "category": "06_other_aerial",
+      "title": "Robust Online Trajectory Prediction for Non-cooperative Small Unmanned Aerial Systems",
+      "authors": "Badve, Prathamesh M.",
+      "year": "2021",
+      "venue": "Virginia Tech, Master of Science thesis",
+      "doi": "",
+      "kind": "非合作小型UAS / 粒子滤波",
+      "method": "采用粒子滤波研究在线预测与不确定性区域表达，包含真实和模拟数据。",
+      "observations": "非合作小型UAS轨迹数据；包括固定翼数据背景。",
+      "derivatives": "运动状态以概率推断处理，不要求将所有导数直接作为传感器测量。",
+      "limitations": "学位论文不是期刊；正文封面日期为2021-12-14，文件名2022不可当作论文年份。",
+      "evidence": "学校公开原文封面和摘要核对",
+      "priority": false,
+      "focus": "先读摘要、问题定义、方法框架和评价指标",
+      "questions": "当前状态估计与未来预测是否分开？输入中哪些是观测、估计或额外先验？物理结构与学习模块分别承担什么？",
+      "links": [
+        {
+          "label": "原始来源 / DOI",
+          "url": "https://vtechworks.lib.vt.edu/bitstream/handle/10919/107851/Badve_P_T_2022.pdf?sequence=1"
+        }
+      ],
+      "added": "2026-12-03"
+    },
+    {
+      "key": "Lee2026PRISM",
+      "category": "06_other_aerial",
+      "title": "PRISM: Probabilistic Trajectory Prediction of Non-Cooperative Aerial Objects for Risk-Aware Path Planning in Urban Air Mobility Operations",
+      "authors": "Lee, Hyeon Jun and Shin, Jun Yong and Gwak, In Yong and Lee, Youngjae and Lee, Jae-Woo",
+      "year": "2026",
+      "venue": "Aerospace",
+      "doi": "10.3390/aerospace13100931",
+      "kind": "混合空中目标 / 概率多分支预测",
+      "method": "从传感器航迹预测多种未来分支及其概率，覆盖不同空中目标类别。",
+      "observations": "模拟雷达观测及其不确定性；不提供真实速度、真实航向或目标类别作为预测输入。",
+      "derivatives": "历史速度特征由有效观测构建，并显式处理缺测。",
+      "limitations": "仅二维水平面仿真；类别含飞机、鸟和漂移物，不能称已经验证完整三维实机预测。",
+      "evidence": "出版社正文观测模型、输入定义和摘要核对",
+      "priority": true,
+      "focus": "先读摘要、问题定义、方法框架和评价指标",
+      "questions": "当前状态估计与未来预测是否分开？输入中哪些是观测、估计或额外先验？物理结构与学习模块分别承担什么？",
+      "links": [
+        {
+          "label": "原始来源 / DOI",
+          "url": "https://www.mdpi.com/2226-4310/13/10/931"
+        }
+      ],
+      "added": "2026-12-03"
+    }
+  ]
+}

@@ -2,14 +2,15 @@
 
 ## Windows 读论文，从这里开始
 
-**双击仓库根目录 [START_HERE.html](START_HERE.html)，进入[我要看的论文题录（13篇）](assets/paper/READING_LIST.html)。**
+**双击仓库根目录 [START_HERE.html](START_HERE.html)，进入[我要看的论文题录（34篇、10类）](assets/paper/READING_LIST.html)。**
+新增弹道/再入、高超声速、拦截相关预测、固定翼和混合空中目标，详见[分类目录](assets/paper/noncooperative/README.md)。
 题录对应的可编辑文件是 [READING_LIST.md](assets/paper/READING_LIST.md)；每日安排与阅读问题见[本周阅读计划](assets/docs/reading_plan_20261202.md)。
 
 - **论文题录**：要读哪些论文、完整题名、优先级、PDF/在线入口。
 - **Related Work中英文稿**：论文正文草稿，位于`assets/docs/related_work*.md`。
 - **BibTeX引用库**：`assets/docs/related_work.bib`，可导入文献管理软件。
-- 13篇核心文献中4篇已有本地PDF、9篇提供联网阅读入口；阅读不需要Python/ROS。
-- 复制到Windows时保留整个目录结构；便携包解压后也从`START_HERE.html`进入。用`python3 scripts/build_reading_pack.py`重新生成阅读包（输出到`outputs/uav_reading_20261202.zip`）。
+- 34篇分类文献中4篇已有本地PDF、30篇提供联网阅读入口；阅读不需要Python/ROS。
+- 复制到Windows时保留整个目录结构；便携包解压后也从`START_HERE.html`进入。用`python3 scripts/build_reading_pack.py`重新生成阅读包（输出到`outputs/uav_reading_20261203.zip`）。
 
 ## 仓库内容索引
 
@@ -30,7 +31,8 @@
 
 - [离线 HTML：所有预测器原理与 API](assets/docs/predictors.html)
 - [现有研究材料与结论梳理](assets/docs/research_inventory_20261202.md)
-- [本周13篇核心文献与阅读安排](assets/docs/reading_plan_20261202.md)
+- [跨对象非合作目标详细调研](assets/docs/noncooperative_target_review_20261203.md)
+- [原13篇入门文献与阅读安排](assets/docs/reading_plan_20261202.md)
 - [Related Work 中文正文](assets/docs/related_work.md) / [English draft](assets/docs/related_work_en.md) / [BibTeX](assets/docs/related_work.bib)
 - [九项baseline统一训练与评测](src/predictor/learning/BENCHMARK_README.md) / [正式报告](assets/reports/20261202-baseline-formal.md)
 - [Baseline 选择与统一实验协议](assets/docs/baseline_protocol.md)

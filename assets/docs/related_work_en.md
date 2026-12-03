@@ -1,6 +1,6 @@
 # Related Work — English manuscript draft
 
-Updated 2 December 2026. This draft follows the [Chinese version](related_work.md). Citation keys refer to [related_work.bib](related_work.bib). The final paragraph describes the research scope; it makes no unverified performance or priority claims.
+Updated 3 December 2026. Cross-domain additions are documented in [the literature review](noncooperative_target_review_20261203.md). This draft follows the [Chinese version](related_work.md). Citation keys refer to [related_work.bib](related_work.bib). The final paragraph describes the research scope; it makes no unverified performance or priority claims.
 
 ## 1. Trajectory prediction: applications and methodological development
 
@@ -8,13 +8,21 @@ Trajectory prediction estimates future motion from historical observations and a
 
 Existing approaches can be discussed along model-based, data-driven, and hybrid directions. Kinematic extrapolation uses local assumptions such as constant velocity, constant acceleration, or coordinated turns; multiple-model methods combine motion hypotheses to accommodate maneuvers. Data-driven methods learn temporal relationships from historical observations. Hybrid approaches combine learning with analytical models, physical feedback, or constraints. These directions coexist rather than form a sequence in which each replaces its predecessor. For quadrotors, their interpretation also requires distinguishing predictions of an internally controlled system from predictions of an externally observed, non-cooperative target.
 
-## 2. State prediction and dynamics learning for controlled quadrotors
+## 2. Non-cooperative maneuvering targets across vehicle classes
+
+Non-cooperative forecasting extends beyond multirotors. Classical maneuvering-target research provides motion-modeling and multiple-model estimation perspectives that are not tied to a single vehicle class [Li2003Models; Li2005Multiple]. Singer studies maneuver-state estimation through a target motion model and Kalman filtering [Singer1970]. For reentry targets, Huang et al. combine input estimation and an EKF to address position, velocity, maneuver acceleration, and ballistic-coefficient estimation [Huang2014Reentry]. These precedents show that unmeasured derivatives can be estimated as latent states or unknown inputs. They also require distinguishing current-state estimation from multi-step forecasting.
+
+Physics–learning combinations have likewise been studied across target classes. Zang et al. combine a knowledge-driven motion model with neural parameter mapping for ballistic-target forecasting [Zang2025DKTP]. Lu and Qian introduce PhysNODE, integrating learned aerodynamic quantities with physical propagation for hypersonic trajectory prediction [Lu2024PhysNODE]. Their tracked or observable flight-state conditions differ from noisy pose histories. Computing derivatives within a physical model should therefore be distinguished from recovering derivative states from noisy external observations.
+
+Other approaches learn maneuver patterns or represent alternative futures. Satir et al. learn simulated maneuver patterns for use in a downstream control task [Satir2021]. Schneider et al. model future-position distributions using conditional normalizing flows and subsequently represent stochastic motion through representative trajectories [Schneider2024; Schneider2025]. In an aviation setting, PRISM forecasts alternative futures across aerial-object classes from simulated sensor tracks, including aircraft, birds, and drifting objects [Lee2026PRISM]. Its validation is limited to a two-dimensional horizontal-plane simulation. Together, these studies motivate separate treatment of state-estimation error and future-motion uncertainty; improved derivative estimates alone cannot remove uncertainty about future maneuvers.
+
+## 3. State prediction and dynamics learning for controlled quadrotors
 
 For a vehicle's own operation, prediction often supports control, simulation, or system modeling under available state and input information. Torrente et al. incorporate Gaussian-process aerodynamic residuals into model predictive control [Torrente2021]. NeuroBEM combines blade-element momentum theory with learned residuals to model agile quadrotor aerodynamics [Bauersfeld2021]. These studies motivate complementary roles for physical modeling and learning, while relying on information that may be unavailable to an external observer.
 
 Serrano et al. predict multirotor–slung-load states using an LSTM encoder–decoder with discretized physics losses and slack variables [Serrano2024]. Their multi-step prediction is conditioned on supplied future control inputs. Non-cooperative forecasting has a different information boundary: future target controls are unavailable. Consequently, an accurate current state is insufficient to determine future motion, and adapting controlled-system predictors also requires modeling unknown input evolution.
 
-## 3. Trajectory prediction of non-cooperative UAVs
+## 4. Trajectory prediction of non-cooperative UAVs
 
 Non-cooperative forecasting relies on external observations without access to a target's shared flight plan or onboard commands. Xie and Chen develop an online Gaussian-process approach with mechanisms for adapting to motion changes [Xie2022]. Pliska et al. use target position measurements in a CV/CA IMM to estimate motion states within an aerial interception system [Pliska2024]. The latter supports maneuvering-target tracking, but capture performance does not directly establish forecasting accuracy under an identical prediction protocol.
 
@@ -22,12 +30,14 @@ Learning approaches also exploit motion representations and prediction fusion. V
 
 Physics-based learning has also been explored for UAV forecasting. Perrusquía and Guo introduce physical feedback based on prediction-error dynamics into reservoir computing [Perrusquia2024RC], which differs from explicitly propagating quadrotor thrust and orientation. Islam et al. combine physical predictions, learned residual correction, and phase-dependent feasibility regularization [Islam2026]. Their feature setting includes operational and environmental information as well as phase labels. These distinctions make input availability, the role of physics, and multi-step rollout design essential to meaningful comparisons with pose-only forecasting.
 
-## 4. Derivative-state estimation from limited observations
+## 5. Derivative-state estimation from limited observations
 
 In the observation setting considered here, position and orientation are measured, whereas translational and angular derivatives must be estimated. This need is addressed in several ways: measurement-based filtering estimates latent states, direct sequence prediction can avoid explicit derivative outputs, and differential-sequence approaches construct discrete derivatives from observations [Pliska2024; Tang2025]. The issue is therefore derivative-estimation quality under a specified observation constraint, rather than a universal absence of state estimation in non-cooperative forecasting.
 
+Verma and Bernstein explicitly combine real-time numerical differentiation of position observations with geometric modeling and invariant EKF state estimation [Verma2025]. This is a precedent for combining differentiation and state estimation, while its tracking task remains distinct from future-trajectory forecasting.
+
 Direct differentiation is sensitive to measurement noise. Local polynomial methods use neighboring samples to improve robustness, with the least-squares smoothing and differentiation of Savitzky and Golay providing a classical foundation [Savitzky1964]. A real-time implementation must use historical endpoint fits instead of centered windows containing future measurements. Levant develops robust real-time differentiation and analyzes its error properties [Levant1998]. Van Breugel et al. examine the trade-off between data fidelity and smoothness through multi-objective optimization [vanBreugel2020]. Accordingly, derivative evaluation should consider dynamic amplitude, lag, and downstream forecasting as well as estimation error; neither a higher-order formula nor a smoother output alone establishes improved state recovery.
 
-## 5. Scope of this work
+## 6. Scope of this work
 
 This work investigates short-horizon prediction of non-cooperative quadrotors from noisy historical pose observations. It studies two connected components: causal differentiation and state estimation to reduce derivative errors, and the integration of these state estimates with quadrotor dynamics and neural prediction when future controls are unavailable. Front-end comparisons with fixed predictors, predictor comparisons with fixed front ends, and crossed ablations will separate their effects. The objective is to establish how state-estimation quality and forecasting structure interact, without assuming in advance that a particular neural architecture or physical integration must outperform competing approaches.

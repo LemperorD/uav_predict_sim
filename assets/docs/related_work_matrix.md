@@ -58,3 +58,10 @@
 本轮新增uav_benchmark中的IMM-P与Velocity-GRU；原表“待实现”状态是写作前的历史状态，最新实施/训练状态以baseline_formal_20261202/protocol.json及正式报告为准。旧C++ IMM仍保留其原始输入条件。
 
 本次补充全文核对：[Pliska2024 §II-A](https://arxiv.org/html/2405.13542v2#S2.SS1)明确采用目标位置测量的CV/CA双模型IMM，递推恢复目标运动状态。其完整系统包括LiDAR检测及自身定位；本项目三模式IMM-P是标准方法适配，不是该系统逐项复现。
+
+
+## 2026-12-03 跨对象扩展
+
+统一题录已增加经典机动目标、弹道/再入、拦截相关概率预测、高超声速、通用数值微分、固定翼与混合空中目标分类。逐篇输入与证据范围见[跨对象调研](noncooperative_target_review_20261203.md)，结构化数据见`assets/paper/paper_catalog.json`。
+
+本次仅扩展文献和正文，不改变既有baseline身份或成绩。Huang/Wang等估计器工作与未来轨迹预测分列；Schneider2024/2025作为相关会议/期刊研究线；Verma2025是“数值微分+几何滤波”先例；Lu2024PhysNODE与Zang2025DKTP是跨对象物理学习融合参考，其输入条件不自动等同于纯位姿预测。
