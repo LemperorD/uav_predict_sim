@@ -13,7 +13,7 @@ int main(int argc, char **argv) {
   s.process_variance=argc>1?std::stod(argv[1]):.001;
   s.measurement_variance=.15*.15;
   for(std::int64_t i=0;i<n;++i) {
-    predictor::PoseKF model(s);
+    predictor::PoseKF model(s, !(argc>2 && std::string(argv[2])=="kf"));
     for(std::int64_t j=0;j<h;++j) {
       double x[7]; std::cin.read(reinterpret_cast<char*>(x),sizeof(x));
       if(!std::cin) return 3;

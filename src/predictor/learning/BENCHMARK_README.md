@@ -57,3 +57,30 @@ PYTHONNOUSERSITE=1 /usr/bin/python3 scripts/plot_baseline_benchmark.py --run out
 ```
 
 审计逐行检查共同起点/预测时域覆盖、无重复、标签与统一数据一致、方法/训练种子/噪声分组一致；重新计算宏平均指标并重载每个学习模型最终权重。`source_snapshot/`保留运行源码，包括额外C++实现与头文件；`source_snapshot.json`记录编译器与Git上下文。
+
+## 2026-12-03：复杂轨迹传统方法复现
+
+独立入口不训练神经网络，复用现有算法并在验证集重新选择参数：
+
+```bash
+PYTHONPATH=src/predictor/learning OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 \
+  .venv-limm/bin/python -u -m uav_benchmark.classical \
+  --data outputs/complex_dynamics_data_20261203 \
+  --output outputs/classical_complex_20261203
+
+PYTHONPATH=src/predictor/learning OPENBLAS_NUM_THREADS=1 \
+  .venv-limm/bin/python scripts/inspect_classical_benchmark.py \
+  --data outputs/complex_dynamics_data_20261203 --run outputs/classical_complex_20261203
+```
+
+固定3秒历史主表含CV、CA、IMM-P、位置KF、原C++ Pose-KF、Dynamics-Const、Dynamics-ZeroAlpha七项；位置KF调用同一个C++实现并关闭姿态驱动。Dynamics-ZeroAlpha与Const共享验证选定的EKF，仅改变未来旋转输入。连续表另报告Dynamics-Const、Dynamics-ZeroAlpha和Dynamics-RLS，滤波器保留该飞行全部已发生历史。RLS在积累足够更新前回退恒输入，不能将其连续结果混进有限历史主表。使用外部速度的旧ROS IMM不满足仅位姿协议，不作为IMM-P的替代。
+
+新数据含八类机动：多频叠加、变频、启停、蛇形、螺旋、折返、升降俯冲、平滑组合。机动由目标速度驱动，姿态采用有限角速度及滞后跟踪，100 Hz积分平移和SO(3)，50 Hz保存；偏航独立变化。随机化相位、幅度、频率、初始状态、阻力及风，并叠加连续阵风。默认每条16秒，train/val/test/ood分别24/8/24/24条独立飞行；每个测试场景各3条独立飞行、每条3个噪声版本。OOD联合提高频率、阻力和风，不用于定位单因素因果作用。该数量是复杂轨迹扩展实验，尚不满足每类20条飞行的更大规模研究建议。
+
+数据集自动生成，无需录屏或rosbag。每条`.npz`的`t,pose,truth`兼容统一学习benchmark；另存旋转、速度、加速度、机体系角速度及比推力用于诊断，推理只读取pose。导数为积分器参考量，不是电机气动真值。`manifest.json`保存划分、机动、参数、种子及哈希；同一真值的所有噪声版本留在同一划分。此数据可供后续统一学习模型重训，但旧学习权重不能代表已在复杂轨迹上完成训练。
+
+`report.md`、`results.json`为有限历史主表；`continuous_results.json`为连续表；`per_family.json`按机动分组；`predictions/*.csv.gz`保存全部未来点。检查脚本独立核对共同起点、覆盖率、重复、真值和分组并从导出文件复算指标，输出`audit.json`和轨迹/误差图。输出目录必须不存在；原2026-12-02的数据和结果不变。
+
+中断后可在同一条`uav_benchmark.classical`命令末尾加`--resume`。它核对数据与算法哈希、复用已完成的验证选择，并逐条检查已有预测文件；完整文件不覆盖，截断文件重新计算。复用文件的本轮批量耗时记为null，不伪造耗时。已经complete的实验拒绝续跑。
+
+审计使用学习虚拟环境的NumPy/PyTorch，绘图自动调用已有的`/usr/bin/python3`及系统Matplotlib；其他环境可传`--plot-python /path/to/python`。也可单独运行`/usr/bin/python3 scripts/plot_classical_benchmark.py --data ... --run ...`。

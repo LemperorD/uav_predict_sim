@@ -69,3 +69,75 @@ def test_formal_checkpoint_reload(tmp_path):
         with torch.inference_mode():
             expected=(model(h[...,:3]-h[:,:1,:3])['positions']+h[:,:1,:3] if name=='LIMM-Adapted' else model(h)['position'])
             torch.testing.assert_close(load(path)(h),expected)
+
+
+def test_complex_maneuvers_reproducible_rotation_and_integration():
+    from uav_benchmark.scenarios import simulate, FAMILIES
+    endpoints=[]
+    for family in FAMILIES:
+        data, meta=simulate(17,family,6.)
+        assert np.isfinite(data['truth']).all()
+        np.testing.assert_allclose(data['rotation'].transpose(0,2,1)@data['rotation'],
+                                   np.broadcast_to(np.eye(3),data['rotation'].shape),atol=1e-10)
+        assert np.max(np.linalg.norm(data['body_rate'],axis=1)) <= 2.500001
+        # Forward positions and velocities agree at observation rate (no teleportation).
+        np.testing.assert_allclose(np.diff(data['truth'],axis=0)/.02,
+                                   .5*(data['velocity'][:-1]+data['velocity'][1:]),atol=.002)
+        endpoints.append(data['truth'][-1])
+    assert len(np.unique(np.round(endpoints,4),axis=0))==len(FAMILIES)
+    again,_=simulate(17,FAMILIES[0],6.)
+    original,_=simulate(17,FAMILIES[0],6.)
+    np.testing.assert_array_equal(again['truth'],original['truth'])
+
+
+def test_complex_split_noise_grouping_and_windows(tmp_path):
+    import json
+    from uav_benchmark.scenarios import generate_complex
+    from uav_benchmark.experiment import Windows, sha
+    root=tmp_path/'data'
+    generate_complex(root,6.,dict(train=1,val=1,test=1,ood=1))
+    manifest=json.loads((root/'manifest.json').read_text())
+    hashes={}
+    for name,meta in manifest['flights'].items():
+        path=root/meta['split']/(name+'.npz')
+        assert sha(path)==meta['sha256']
+        assert hashes.setdefault(meta['truth_sha256'],meta['split'])==meta['split']
+    files=sorted((root/'test').glob('*.npz'))
+    a,b=map(np.load,files[:2])
+    np.testing.assert_array_equal(a['truth'],b['truth'])
+    assert not np.array_equal(a['pose'],b['pose'])
+    ds=Windows(root,'test')
+    assert ds.x.shape==(18,151,7)
+    np.testing.assert_allclose(ds.y[0],a['truth'][155:251:5],rtol=1e-6)
+
+
+def test_classical_resume_reuses_and_recomputes_exports(tmp_path):
+    import json
+    import os
+    import subprocess
+    import sys
+    from uav_benchmark.scenarios import generate_complex
+    data=tmp_path/'data'; run=tmp_path/'run'
+    generate_complex(data,6.,dict(train=1,val=1,test=1,ood=1))
+    command=[sys.executable,'-m','uav_benchmark.classical','--data',str(data),'--output',str(run)]
+    env=dict(os.environ,OPENBLAS_NUM_THREADS='1',OMP_NUM_THREADS='1')
+    subprocess.run(command,env=env,check=True,capture_output=True)
+    expected=json.loads((run/'results.json').read_text())
+    protocol=json.loads((run/'protocol.json').read_text()); protocol['status']='running'
+    (run/'protocol.json').write_text(json.dumps(protocol))
+    preserved=run/'predictions/CV_0_test.csv.gz'; saved=preserved.read_bytes()
+    # Truncate a completed dynamics file as if the process died during export.
+    (run/'predictions/Dynamics-Const_0_ood.csv.gz').write_bytes(b'\x1f\x8b')
+    subprocess.run(command+['--resume'],env=env,check=True,capture_output=True)
+    actual=json.loads((run/'results.json').read_text())
+    def close(left,right):
+        if isinstance(left,dict):
+            assert left.keys()==right.keys()
+            for key in left: close(left[key],right[key])
+        else:
+            # Float32 CV/CA scoring and float64 CSV reload may round differently.
+            np.testing.assert_allclose(left,right,rtol=1e-6,atol=1e-6)
+    for name in expected:
+        close(expected[name]['scores'],actual[name]['scores'])
+    assert preserved.read_bytes()==saved
+    assert json.loads((run/'protocol.json').read_text())['status']=='complete'

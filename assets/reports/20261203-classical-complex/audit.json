@@ -1,0 +1,106 @@
+{
+  "status": "passed",
+  "files": {
+    "CV_0_test.csv.gz": {
+      "rows": 80640,
+      "coverage": 1.0,
+      "metrics_recomputed": true
+    },
+    "CA_0_test.csv.gz": {
+      "rows": 80640,
+      "coverage": 1.0,
+      "metrics_recomputed": true
+    },
+    "IMM-P_0_test.csv.gz": {
+      "rows": 80640,
+      "coverage": 1.0,
+      "metrics_recomputed": true
+    },
+    "Pose-KF_0_test.csv.gz": {
+      "rows": 80640,
+      "coverage": 1.0,
+      "metrics_recomputed": true
+    },
+    "KF_0_test.csv.gz": {
+      "rows": 80640,
+      "coverage": 1.0,
+      "metrics_recomputed": true
+    },
+    "Dynamics-Const_0_test.csv.gz": {
+      "rows": 80640,
+      "coverage": 1.0,
+      "metrics_recomputed": true
+    },
+    "Dynamics-ZeroAlpha_0_test.csv.gz": {
+      "rows": 80640,
+      "coverage": 1.0,
+      "metrics_recomputed": true
+    },
+    "CV_0_ood.csv.gz": {
+      "rows": 80640,
+      "coverage": 1.0,
+      "metrics_recomputed": true
+    },
+    "CA_0_ood.csv.gz": {
+      "rows": 80640,
+      "coverage": 1.0,
+      "metrics_recomputed": true
+    },
+    "IMM-P_0_ood.csv.gz": {
+      "rows": 80640,
+      "coverage": 1.0,
+      "metrics_recomputed": true
+    },
+    "Pose-KF_0_ood.csv.gz": {
+      "rows": 80640,
+      "coverage": 1.0,
+      "metrics_recomputed": true
+    },
+    "KF_0_ood.csv.gz": {
+      "rows": 80640,
+      "coverage": 1.0,
+      "metrics_recomputed": true
+    },
+    "Dynamics-Const_0_ood.csv.gz": {
+      "rows": 80640,
+      "coverage": 1.0,
+      "metrics_recomputed": true
+    },
+    "Dynamics-ZeroAlpha_0_ood.csv.gz": {
+      "rows": 80640,
+      "coverage": 1.0,
+      "metrics_recomputed": true
+    },
+    "continuous_Dynamics-Const_0_test.csv.gz": {
+      "rows": 80640,
+      "coverage": 1.0,
+      "metrics_recomputed": true
+    },
+    "continuous_Dynamics-ZeroAlpha_0_test.csv.gz": {
+      "rows": 80640,
+      "coverage": 1.0,
+      "metrics_recomputed": true
+    },
+    "continuous_Dynamics-RLS_0_test.csv.gz": {
+      "rows": 80640,
+      "coverage": 1.0,
+      "metrics_recomputed": true
+    },
+    "continuous_Dynamics-Const_0_ood.csv.gz": {
+      "rows": 80640,
+      "coverage": 1.0,
+      "metrics_recomputed": true
+    },
+    "continuous_Dynamics-ZeroAlpha_0_ood.csv.gz": {
+      "rows": 80640,
+      "coverage": 1.0,
+      "metrics_recomputed": true
+    },
+    "continuous_Dynamics-RLS_0_ood.csv.gz": {
+      "rows": 80640,
+      "coverage": 1.0,
+      "metrics_recomputed": true
+    }
+  },
+  "total_rows": 1612800
+}

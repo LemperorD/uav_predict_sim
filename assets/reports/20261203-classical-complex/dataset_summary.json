@@ -1,0 +1,21 @@
+{
+  "independent_flights": 80,
+  "files": 176,
+  "families": [
+    "multisine",
+    "chirp",
+    "stop_go",
+    "slalom",
+    "helix",
+    "switchback",
+    "climb_dive",
+    "mixed"
+  ],
+  "speed_max_mps": 3.5220841615435887,
+  "acceleration_max_mps2": 4.910464917612612,
+  "body_rate_max_radps": 2.500000000000001,
+  "altitude_range_m": [
+    14.174350348968597,
+    23.914014518395856
+  ]
+}

@@ -139,9 +139,9 @@ def metrics(pred,ds):
     return out
 
 
-def pose_predict(ds,binary,q):
+def pose_predict(ds,binary,q,mode='pose'):
     header=np.asarray([len(ds),151,20],dtype=np.int64).tobytes()
-    result=subprocess.run([str(binary),str(q)],input=header+ds.x.astype(np.float64).tobytes(),capture_output=True,check=True)
+    result=subprocess.run([str(binary),str(q),mode],input=header+ds.x.astype(np.float64).tobytes(),capture_output=True,check=True)
     return np.frombuffer(result.stdout,dtype=np.float64).copy().reshape(len(ds),20,3)
 
 
