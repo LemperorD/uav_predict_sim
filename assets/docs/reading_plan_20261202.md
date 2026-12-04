@@ -2,7 +2,7 @@
 
 2026-12-03新增跨对象文献见[完整分类题录](../../index.html#file=assets%2Fpaper%2FREADING_LIST.html)和[详细调研](noncooperative_target_review_20261203.md)。本文件保留原13篇入门安排，不代表当前题录总量。
 
-时间：2026年12月2日（周三）至12月6日（周日）。目标是读完核心文献，能回答“已有方法使用了什么信息、怎样获得导数状态、物理模型作用在哪里、与本文差别是什么”。不是要求读完每篇的所有推导。配套：[中文正文](related_work.md)、[英文正文](related_work_en.md)、[引用库](related_work.bib)、[现有工作梳理](research_inventory_20261202.md)、[baseline协议](baseline_protocol.md)。
+时间：2026年12月2日（周三）至12月6日（周日）。目标是读完核心文献，能回答“已有方法使用了什么信息、怎样获得导数状态、物理模型作用在哪里、与本文差别是什么”。不是要求读完每篇的所有推导。配套：[中文正文](related_work.md)、[英文正文](related_work_en.md)、[引用库](related_work.bib)、[baseline协议](baseline_protocol.md)。
 
 ## 先读顺序与日程
 
@@ -20,7 +20,7 @@
 
 | 文献 | 阅读入口 | 重点定位 | 要回答的问题 | 放在正文哪里 |
 | --- | --- | --- | --- | --- |
-| **Tang2025** — A learning-based interacting multiple model filter for trajectory prediction of small multirotor drones considering differential sequences | [机构摘要/DOI](https://scholars.cityu.edu.hk/en/publications/a-learning-based-interacting-multiple-model-filter-for-trajectory/)；[已提交全文](../paper/1-s2.0-S0968090X25001196-main.pdf) | §3.2差分/模型结构，Fig.3/4、IMM公式、归一化与实验协议；本地公式映射见`assets/plan/20261111-limm.md` | 历史P/V/A怎样生成？各分支积分后融合什么量？哪些Q/R/转移参数可学习？ | 非合作目标、差分序列融合；最直接竞争者 |
+| **Tang2025** — A learning-based interacting multiple model filter for trajectory prediction of small multirotor drones considering differential sequences | [机构摘要/DOI](https://scholars.cityu.edu.hk/en/publications/a-learning-based-interacting-multiple-model-filter-for-trajectory/)；[已提交全文](../paper/1-s2.0-S0968090X25001196-main.pdf) | §3.2差分/模型结构，Fig.3/4、IMM公式、归一化与实验协议 | 历史P/V/A怎样生成？各分支积分后融合什么量？哪些Q/R/转移参数可学习？ | 非合作目标、差分序列融合；最直接竞争者 |
 | **Nacar2025 / VECTOR** — Velocity-Enhanced GRU Neural Network for Real-Time 3D UAV Trajectory Prediction | [公开全文](https://www.mdpi.com/2504-446X/9/1/8)；[作者代码](https://github.com/mzahana/drone_path_predictor_ros) | §1.1输入假设、§3架构、§4预处理、附录真实实验 | 历史速度已经由传感器融合提供，还是只由含噪位置重建？速度预测如何积分？归一化如何影响量纲？ | 非合作目标、速度表示；本项目仅作Velocity-GRU适配 |
 | **vanBreugel2020** — Numerical Differentiation of Noisy Data: A Unifying Multi-Objective Optimization Framework | [作者论文](https://arxiv.org/abs/2009.01911)；[PyNumDiff](https://github.com/florisvb/PyNumDiff) | 方法比较、多目标优化、参数选择与频率/噪声关系 | 精度、平滑和数据保真如何权衡？哪些实现使用未来样本？ | 微分问题主引文 |
 | **Islam2026 / PGRL** — Physics-guided residual learning for phase-aware UAV trajectory prediction in urban environments | [出版社全文](https://www.nature.com/articles/s41598-026-67222-5)；[公开全文备选](https://pmc.ncbi.nlm.nih.gov/articles/PMC13524917/)；[已提交PDF](../paper/2026_Physics_Guided_Residual_Learning_for_Phase_Aware_UAV_Trajectory_Prediction.pdf) | Data-driven LSTM model、Eq.(25–31)输入和分组划分、残差框架、消融 | 17维输入中哪些无法从位姿获得？风、阶段、载荷信息是否给定？物理预测与残差怎样连接？ | 非合作预测后的物理融合讨论；不能直接照搬主表 |

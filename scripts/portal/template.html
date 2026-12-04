@@ -32,12 +32,11 @@
 <section class="card">
   <h3>预测器原理与 API</h3>
   <p>C++ 通过 <code>makePredictor</code> 创建预测器，用 <code>update</code> 写入观测，用 <code>predict(step, count)</code> 读取未来位置序列，用 <code>reset</code> 清空状态。</p>
-  <p>Python 参考包含 LIMM、混合模型、动力学估计和神经微分的公共签名、参数和默认值。</p>
+  <p>C++ 运行全部预测器。Python 用于离线数据生成、训练、导出和评测。</p>
   <div class="summary-links">
-    <a href="#file=assets%2Fdocs%2Fpredictors.html&amp;anchor=contracts">C++ 接口</a>
-    <a href="#file=assets%2Fdocs%2Fpredictors.html&amp;anchor=api">Python API</a>
-    <a href="#file=assets%2Fdocs%2Fpredictors.html&amp;anchor=ros">ROS 与 CSV</a>
-    <a href="#file=assets%2Fdocs%2Fpredictors.html">完整手册</a>
+    <a href="#file=src%2Fpredictor%2FREADME.md">C++ 部署</a>
+    <a href="#file=src%2Fpredictor%2Ftraining%2FREADME.md">Python 训练</a>
+    <a href="#file=assets%2Fdocs%2Fbaseline_protocol.md">评测协议</a>
   </div>
 </section>
 <section class="card">
@@ -51,17 +50,17 @@
   </div>
 </section>
 </div>
-<div class="cards" id="quick"></div><h3>实验结果怎么读</h3><p>先确认输入条件与实验协议，再比较误差指标。不同历史窗口、数据集和运行模式下的结果，需要分别阅读。</p><div class="cards" id="experiments"></div><p class="notice">GitHub Pages 提供静态资料浏览。ROS 仿真、模型训练与推理在本地运行；<code>outputs/</code> 中的原始轨迹、权重和逐步预测未随 Git 发布。这里收录 <code>assets/reports/</code> 中的报告、图表、CSV 与 JSON 统计。</p><h3>本地快速开始</h3><div class="reader"><pre><code>scripts/colconBuild.sh
-scripts/run_simulation.sh --headless --output-dir outputs/my_new_run</code></pre></div><p>先按“编译与运行”文档准备 ROS、Eigen 等依赖。学习模型另需 Python 环境与检查点；阅读门户本身无需 Python 或 ROS。</p></section>
+<div class="cards" id="quick"></div><p class="notice">门户提供静态文档浏览。ROS 仿真、模型训练和评测在本地运行。数据与权重默认写入 <code>outputs/</code>。</p><h3>本地快速开始</h3><div class="reader"><pre><code>scripts/colconBuild.sh
+scripts/run_simulation.sh --headless --output-dir outputs/my_new_run</code></pre></div><p>先按“编译与运行”文档准备 ROS、Eigen 等依赖。训练用 Python，部署直接加载模型文件。</p></section>
 <section id="listing" class="panel" hidden><div class="toolbar"><h2 id="list-title">全部资料</h2><label>类型 <select id="type"><option value="">全部类型</option><option value="md">文档</option><option value="html">页内参考</option><option value="json">JSON 数据</option><option value="csv">CSV 数据</option><option value="image">图表</option><option value="pdf">PDF</option><option value="yaml">YAML 配置</option><option value="source">源码 / 脚本</option></select></label></div><p id="result-count" class="muted" aria-live="polite"></p><div id="results"></div><div class="pager"><button id="prev">上一页</button><span id="page-info"></span><button id="next">下一页</button></div></section>
 <section id="viewer" class="panel" hidden><div class="toolbar"><button id="back">返回资料列表</button><button id="print">打印 / 保存 PDF</button></div><div class="viewer-tools"><span class="path" id="viewer-path"></span><a class="button" id="original">原文件</a><a class="button" id="download" download>下载</a><button id="copy" hidden>复制内容</button></div><h2 id="viewer-title" style="margin-top:18px"></h2><div id="reader" class="reader"></div></section>
 <noscript><section class="panel"><p>请启用 JavaScript 以使用页内阅读和搜索。</p></section></noscript>
-<footer>内容来自仓库文件。保留原始路径与实验日期；历史报告不代表当前统一协议下的排名。</footer></main></div>
+<footer>内容来自当前仓库文件。</footer></main></div>
 <script id="portal-data" type="application/json">PORTAL_DATA_PLACEHOLDER</script>
 <script>
 'use strict';
 const data=JSON.parse(document.getElementById('portal-data').textContent), files=data.files, byPath=new Map(files.map(f=>[f.path,f]));
-const $=id=>document.getElementById(id), groups=['项目概览','全部资料','使用与复现','研究文档','API 与方法','实验与数据','文献与引用','配置','源码与脚本','历史计划'];
+const $=id=>document.getElementById(id), groups=['项目概览','全部资料','使用与复现','研究文档','文献与引用','配置','源码与脚本'];
 const imageKinds=['png','svg','jpg','jpeg','gif','webp'], sourceKinds=['py','cpp','hpp','h','sh'];
 let currentGroup='项目概览', page=0, selected=null;
 const escapeHTML=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -72,10 +71,9 @@ function routeFile(path,fragment=''){
 }
 function routeGroup(group){const hash='#group='+encodeURIComponent(group);if(location.hash===hash){page=0;listing()}else location.hash=hash}
 function card(title,description,path){const b=document.createElement('button');b.className='card';b.innerHTML='<strong>'+escapeHTML(title)+'</strong><span>'+escapeHTML(description)+'</span>';b.onclick=()=>routeFile(path);return b}
-$('stats').innerHTML='<div><strong>'+files.filter(f=>f.kind==='md').length+'</strong><span>篇项目文档</span></div><div><strong>'+files.filter(f=>f.group==='实验与数据').length+'</strong><span>项实验资料</span></div><div><strong>'+data.papers+'</strong><span>篇分类文献</span></div><div><strong>'+files.length+'</strong><span>项可检索资源</span></div>';
+$('stats').innerHTML='<div><strong>'+files.filter(f=>f.kind==='md').length+'</strong><span>篇项目文档</span></div><div><strong>'+data.papers+'</strong><span>篇分类文献</span></div><div><strong>'+files.length+'</strong><span>项可检索资源</span></div>';
 $('paper-summary').textContent=data.papers+' 篇文献，分 '+data.categories+' 类，其中 '+data.offlinePapers+' 篇可通过本地 PDF 离线阅读。';
-[['编译与运行','环境准备、仿真启动、ROS 话题与输出格式','src/predictor/README.md'],['研究现状与方法选择','已有结论、证据边界与下一步研究问题','assets/docs/research_inventory_20261202.md'],['统一 benchmark 复现','数据生成、训练、审计及结果归档','src/predictor/learning/BENCHMARK_README.md'],['视觉位姿输入的方法比较','观测条件、导数估计和适用范围','assets/docs/视觉位姿预测方法与差分精度.md']].forEach(a=>$('quick').append(card(...a)));
-[['复杂机动 · 传统方法','2026-12-03 / 八类机动；固定历史与连续运行分别对照','assets/reports/20261203-classical-complex.md'],['九项 baseline · 正式评测','2026-12-02 / 统一历史与未来时域；含学习方法','assets/reports/20261202-baseline-formal.md']].forEach((a,i)=>{const b=card(...a),img=document.createElement('img');img.src=i?'assets/reports/baseline_formal_20261202/comparison.png':'assets/reports/20261203-classical-complex/comparison.png';img.alt=i?'九项 baseline 正式评测图':'复杂轨迹传统方法评测图';img.loading='lazy';b.append(img);$('experiments').append(b)});
+[['编译与运行','原生 C++、ROS 和输出格式','src/predictor/README.md'],['离线训练','训练 LIMM、GRU 和高斯过程模型','src/predictor/training/README.md'],['统一评测','四项传统基线、三项学习基线和动力学 GP','assets/docs/baseline_protocol.md']].forEach(a=>$('quick').append(card(...a)));
 function navigation(){ $('nav').replaceChildren();for(const group of groups){const b=document.createElement('button');b.setAttribute('aria-pressed',String(group===currentGroup));const count=group==='项目概览'?'':group==='全部资料'?files.length:files.filter(f=>f.group===group).length;b.innerHTML=escapeHTML(group)+'<small>'+count+'</small>';b.onclick=()=>{ $('search').value='';$('type').value='';routeGroup(group)};$('nav').append(b)}}
 function listing(){selected=null;$('viewer').hidden=true;const isHome=currentGroup==='项目概览'&&!$('search').value;$('home').hidden=!isHome;$('listing').hidden=isHome;navigation();if(isHome)return;const query=$('search').value.trim().toLowerCase(), kind=$('type').value;const found=files.filter(f=>(['全部资料','项目概览'].includes(currentGroup)||f.group===currentGroup)&&(!kind||(kind==='image'?imageKinds.includes(f.kind):kind==='source'?sourceKinds.includes(f.kind):f.kind===kind))&&(!query||(f.title+' '+f.path+' '+(f.text||'')+' '+(f.search||'')).toLowerCase().includes(query)));const max=Math.max(1,Math.ceil(found.length/25));page=Math.min(page,max-1);$('list-title').textContent=query?'搜索结果':currentGroup;$('result-count').textContent='共 '+found.length+' 项资料'+(query?' · 关键词「'+query+'」':'');$('results').replaceChildren();for(const f of found.slice(page*25,page*25+25)){const row=document.createElement('div');row.className='resource';row.innerHTML='<div><button class="open">'+escapeHTML(f.title)+'</button><div class="path">'+escapeHTML(f.path)+'</div></div><span class="meta">'+escapeHTML(f.kind.toUpperCase())+' · '+(f.size/1024).toFixed(1)+' KB</span>';row.querySelector('button').onclick=()=>routeFile(f.path);$('results').append(row)}if(!found.length)$('results').textContent='没有匹配资料，请换一个关键词或类型。';$('page-info').textContent=(page+1)+' / '+max;$('prev').disabled=page===0;$('next').disabled=page+1>=max}
 function addContents(container, path, isReference){

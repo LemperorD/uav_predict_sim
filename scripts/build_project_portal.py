@@ -39,14 +39,10 @@ def portal_files(root=ROOT):
 
 
 def group(path):
-    if path.startswith('assets/reports/'):
-        return '实验与数据'
     if path.startswith('assets/paper/') or Path(path).suffix in {'.bib', '.tex'}:
         return '文献与引用'
-    if path.startswith('assets/plan/'):
-        return '历史计划'
     if path.startswith('assets/docs/'):
-        return 'API 与方法' if path.endswith('predictors.html') else '研究文档'
+        return '研究文档'
     if Path(path).suffix.lower() == '.md':
         return '使用与复现'
     if Path(path).suffix in {'.yaml', '.json', '.xml'}:
@@ -155,7 +151,7 @@ def build(root=ROOT, check=False):
                 record['body'] = render_markdown(text, path)
         if suffix == '.html':
             html_source = p.read_text(encoding='utf-8')
-            document = HTMLDocument(omit_header=path == 'assets/docs/predictors.html')
+            document = HTMLDocument()
             document.feed(html_source)
             document.close()
             body = ''.join(document.parts).strip()

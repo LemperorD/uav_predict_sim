@@ -110,10 +110,8 @@ def main():
         args.zip = ROOT/'outputs'/('uav_reading_'+catalog['updated'].replace('-','')+'.zip')
     files = {ROOT/'index.html', ROOT/'.nojekyll', ROOT/'assets/paper/README.md', ROOT/'assets/paper/READING_LIST.html', ROOT/'assets/paper/READING_LIST.md', ROOT/'assets/paper/paper_catalog.json', *pdfs}
     files.update(p for p in (ROOT/'assets/paper/noncooperative').rglob('*') if p.is_file())
-    for folder, pattern in [('assets/docs','*.md'),('assets/docs','*.tex'),('assets/docs','*.bib'),('assets/plan','*.md')]:
+    for folder, pattern in [('assets/docs','*.md'),('assets/docs','*.tex'),('assets/docs','*.bib')]:
         files.update((ROOT/folder).glob(pattern))
-    files.update(p for p in (ROOT/'assets/reports').rglob('*') if p.is_file())
-    files.add(ROOT/'src/predictor/learning/BENCHMARK_README.md')
     files.update(portal_files(ROOT))
     files.update(p for p in (ROOT/'scripts/portal').rglob('*') if p.is_file())
     args.zip.parent.mkdir(parents=True, exist_ok=True)
