@@ -19,60 +19,34 @@ class PredictionNode : public rclcpp::Node
  public:
   PredictionNode() : Node("predictor_node")
   {
-    predictor::Settings s;
-    s.position_std          = declare_parameter("position_noise_std", 0.15);
-    s.velocity_std          = declare_parameter("velocity_noise_std", 0.1);
-    s.cv_accel_density      = declare_parameter("cv_accel_density", 0.3);
-    s.ca_jerk_density       = declare_parameter("ca_jerk_density", 1.0);
-    s.stay_probability      = declare_parameter("stay_probability", 0.98);
-    s.attitude_std          = declare_parameter("attitude_noise_std", 0.05);
-    s.angular_velocity_std  = declare_parameter("angular_velocity_noise_std", 0.1);
-    s.angular_accel_density = declare_parameter("angular_accel_density", 0.3);
-    s.models = declare_parameter<std::vector<std::string>>("motion_models", {"cv", "ca"});
-    const auto transition =
-        declare_parameter<std::vector<double>>("model_transition", std::vector<double>{});
-    const auto initial =
-        declare_parameter<std::vector<double>>("model_initial_probability", std::vector<double>{});
-    const int n = s.models.size();
-    if (!transition.empty())
+    predictor::DynamicsSettings dynamics;
+    dynamics.position_std = declare_parameter("position_noise_std", 0.15);
+    dynamics.attitude_std = declare_parameter("attitude_noise_std", 0.05);
+    velocity_noise_std_ = declare_parameter("velocity_noise_std", 0.1);
+    position_noise_std_ = dynamics.position_std;
+    attitude_noise_std_ = dynamics.attitude_std;
+    dynamics.thrust_diffusion = declare_parameter("dynamics_thrust_diffusion", .5);
+    dynamics.angular_input_diffusion = declare_parameter("dynamics_angular_input_diffusion", .15);
+    dynamics.warmup = declare_parameter("dynamics_warmup", .5);
+    dynamics.hold_rotational_input = declare_parameter("dynamics_hold_rotational_input", false);
+    const auto inertia = declare_parameter<std::vector<double>>("dynamics_inertia_ratio", std::vector<double>{});
+    if (!inertia.empty())
     {
-      if (transition.size() != static_cast<size_t>(n * n))
-      {
-        throw std::invalid_argument("model_transition must have N*N entries in row order");
-      }
-      s.transition.resize(n, n);
-      for (int i = 0; i < n; ++i)
-      {
-        for (int j = 0; j < n; ++j)
-        {
-          s.transition(i, j) = transition[i * n + j];
-        }
-      }
+      if (inertia.size() != 3) throw std::invalid_argument("dynamics_inertia_ratio requires three values");
+      dynamics.inertia_ratio = Eigen::Vector3d(inertia[0], inertia[1], inertia[2]);
     }
-    if (!initial.empty())
-    {
-      s.initial_probability = Eigen::Map<const Eigen::VectorXd>(initial.data(), initial.size());
-    }
-    use_attitude_         = declare_parameter("use_attitude", true);
-    use_angular_velocity_ = declare_parameter("use_angular_velocity", false);
-    if (use_angular_velocity_ && !use_attitude_)
-    {
-      throw std::invalid_argument("use_angular_velocity requires use_attitude");
-    }
-    const auto algorithm = declare_parameter<std::string>("prediction_algorithm", "imm");
+    use_attitude_ = declare_parameter("use_attitude", true);
+    const auto algorithm = declare_parameter<std::string>("prediction_algorithm", "pose_kf");
     predictor::PoseKFSettings pose_settings;
     pose_settings.process_variance     = declare_parameter("pose_kf_process_variance", 0.01);
     pose_settings.measurement_variance = declare_parameter("pose_kf_measurement_variance", 0.1);
     pose_settings.gravity              = declare_parameter("pose_kf_gravity", 9.81);
     pose_settings.world_up_sign        = declare_parameter("pose_kf_world_up_sign", 1.0);
-    s.pose_accel_density               = declare_parameter("imm_pose_accel_density", 0.3);
-    s.pose_gravity                     = pose_settings.gravity;
-    s.pose_world_up_sign               = pose_settings.world_up_sign;
+    dynamics.gravity = pose_settings.gravity;
     predictor::LearningSettings learning;
     learning.python = declare_parameter<std::string>("learning_python", "");
     learning.worker = declare_parameter<std::string>("learning_worker", "");
     learning.checkpoint = declare_parameter<std::string>("learning_checkpoint", "");
-    settings_ = s;
 
     noise_ = declare_parameter("inject_noise", true);
     rng_.seed(declare_parameter("noise_seed", 42));
@@ -88,7 +62,7 @@ class PredictionNode : public rclcpp::Node
 
     learning.step = step_;
     learning.count = count_;
-    filter_ = predictor::makePredictor(algorithm, s, use_attitude_, pose_settings, learning);
+    filter_ = predictor::makePredictor(algorithm, use_attitude_, pose_settings, dynamics, learning);
 
     auto dir = std::filesystem::path(declare_parameter<std::string>("output_dir", "outputs/demo"));
     std::filesystem::create_directories(dir);
@@ -123,15 +97,8 @@ class PredictionNode : public rclcpp::Node
     samples_ << std::setprecision(12);
     predictions_ << std::setprecision(12);
     samples_ << "t,truth_x,truth_y,truth_z,measurement_x,measurement_y,measurement_"
-                "z,estimate_x,estimate_y,estimate_z,std_x,std_y,std_z,p_cv,p_ca,"
+                "z,estimate_x,estimate_y,estimate_z,std_x,std_y,std_z,reserved_13,reserved_14,"
                 "position_error,horizon_error,velocity_error,position_nees";
-    for (const auto &name : settings_.models)
-    {
-      if (name != "cv" && name != "ca")
-      {
-        samples_ << ",p_" << name;
-      }
-    }
     samples_ << ",truth_vx,truth_vy,truth_vz,measurement_vx,measurement_vy,measurement_vz,"
                 "estimate_vx,estimate_vy,estimate_vz,measurement_qw,measurement_qx,measurement_qy,"
                 "measurement_qz\n";
@@ -142,8 +109,6 @@ class PredictionNode : public rclcpp::Node
     path_pub_     = create_publisher<nav_msgs::msg::Path>("prediction", 10);
     measurement_pub_ = create_publisher<nav_msgs::msg::Odometry>("measurement_position", 50);
     pose_measurement_pub_ = create_publisher<nav_msgs::msg::Odometry>("measurement_pose", 50);
-    probability_pub_ =
-        create_publisher<std_msgs::msg::Float64MultiArray>("model_probabilities", 10);
     metrics_pub_ = create_publisher<std_msgs::msg::Float64MultiArray>("metrics", 10);
     done_        = create_subscription<std_msgs::msg::Bool>("simulation_done",
                                                      rclcpp::QoS(1).transient_local(),
@@ -212,21 +177,14 @@ class PredictionNode : public rclcpp::Node
     {
       for (int i = 0; i < 6; ++i)
       {
-        z(i) += normal_(rng_) * (i < 3 ? settings_.position_std : settings_.velocity_std);
+        z(i) += normal_(rng_) * (i < 3 ? position_noise_std_ : velocity_noise_std_);
       }
     }
 
     Eigen::Quaterniond             orientation(m.pose.pose.orientation.w, m.pose.pose.orientation.x,
                                                m.pose.pose.orientation.y, m.pose.pose.orientation.z);
-    std::optional<Eigen::Vector3d> omega;
-    if (use_angular_velocity_)
-    {
-      omega = Eigen::Vector3d(m.twist.twist.angular.x, m.twist.twist.angular.y,
-                              m.twist.twist.angular.z);
-    }
     if ((use_attitude_ && (!orientation.coeffs().allFinite() ||
-                           !std::isfinite(orientation.norm()) || orientation.norm() < 1e-12)) ||
-        (omega && !omega->allFinite()))
+                           !std::isfinite(orientation.norm()) || orientation.norm() < 1e-12)))
     {
       RCLCPP_WARN(get_logger(), "Skipping invalid attitude/angular velocity");
       return;
@@ -239,11 +197,7 @@ class PredictionNode : public rclcpp::Node
         Eigen::Vector3d rotation_noise;
         for (int k = 0; k < 3; ++k)
         {
-          rotation_noise(k) = normal_(rng_) * settings_.attitude_std;
-          if (omega)
-          {
-            (*omega)(k) += normal_(rng_) * settings_.angular_velocity_std;
-          }
+          rotation_noise(k) = normal_(rng_) * attitude_noise_std_;
         }
         const double angle = rotation_noise.norm();
         if (angle > 0)
@@ -256,11 +210,9 @@ class PredictionNode : public rclcpp::Node
     predictor::Observation observation;
     observation.timestamp = stamp;
     observation.position  = z.head<3>();
-    observation.velocity  = z.tail<3>();
     if (use_attitude_)
     {
       observation.orientation      = orientation;
-      observation.angular_velocity = omega;
     }
     filter_->update(observation);
 
@@ -413,50 +365,13 @@ class PredictionNode : public rclcpp::Node
     {
       metrics.data.push_back(v);
     }
-    const auto probability = [&](const std::string &name)
-    {
-      if (diagnostic.model_probabilities.empty())
-      {
-        return predictor::Diagnostics::unavailable;
-      }
-      for (const auto &entry : diagnostic.model_probabilities)
-      {
-        if (entry.name == name)
-        {
-          return entry.probability;
-        }
-      }
-      return 0.0;
-    };
-    metrics.data.push_back(probability("cv"));
-    metrics.data.push_back(probability("ca"));
+    metrics.data.push_back(predictor::Diagnostics::unavailable);
+    metrics.data.push_back(predictor::Diagnostics::unavailable);
     metrics.data.push_back(error.norm());
     metrics.data.push_back(horizon_error);
     metrics.data.push_back((diagnostic.velocity - truth.tail<3>()).norm());
     metrics.data.push_back(nees);
-    for (const auto &name : settings_.models)
-    {
-      if (name != "cv" && name != "ca")
-      {
-        metrics.data.push_back(probability(name));
-      }
-    }
     metrics_pub_->publish(metrics);
-    std_msgs::msg::Float64MultiArray probabilities;
-    probabilities.layout.dim.resize(1);
-    auto &dimension = probabilities.layout.dim[0];
-    for (const auto &entry : diagnostic.model_probabilities)
-    {
-      if (!dimension.label.empty())
-      {
-        dimension.label += ",";
-      }
-      dimension.label += entry.name;
-      probabilities.data.push_back(entry.probability);
-    }
-    dimension.size   = probabilities.data.size();
-    dimension.stride = dimension.size;
-    probability_pub_->publish(probabilities);
 
     for (size_t i = 0; i < metrics.data.size(); ++i)
     {
@@ -485,10 +400,10 @@ class PredictionNode : public rclcpp::Node
     last_stamp_ = stamp;
   }
 
-  predictor::Settings                                  settings_;
+  double position_noise_std_, velocity_noise_std_, attitude_noise_std_;
   std::unique_ptr<predictor::Predictor>                filter_;
   bool                                                 noise_;
-  bool                                                 use_attitude_, use_angular_velocity_;
+  bool                                                 use_attitude_;
   bool                                                 finished_ = false;
   rclcpp::Subscription<std_msgs::msg::Bool>::SharedPtr done_;
   std::mt19937                                         rng_;
@@ -502,7 +417,6 @@ class PredictionNode : public rclcpp::Node
   rclcpp::Publisher<nav_msgs::msg::Odometry>::SharedPtr          estimate_pub_;
   rclcpp::Publisher<nav_msgs::msg::Odometry>::SharedPtr          measurement_pub_;
   rclcpp::Publisher<nav_msgs::msg::Odometry>::SharedPtr          pose_measurement_pub_;
-  rclcpp::Publisher<std_msgs::msg::Float64MultiArray>::SharedPtr probability_pub_;
   rclcpp::Publisher<nav_msgs::msg::Path>::SharedPtr              path_pub_;
   rclcpp::Publisher<std_msgs::msg::Float64MultiArray>::SharedPtr metrics_pub_;
 };

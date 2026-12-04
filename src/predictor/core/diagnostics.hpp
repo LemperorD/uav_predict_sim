@@ -9,12 +9,6 @@
 
 namespace predictor
 {
-  struct ModelProbability
-  {
-    std::string name;
-    double      probability;
-  };
-
   // Optional simulation/visualization data. Absence is represented by NaN/nullopt,
   // never by an invented zero covariance or a fabricated estimated position.
   // This interface is deliberately separate from the position-only Predictor contract.
@@ -28,7 +22,6 @@ namespace predictor
     std::optional<Eigen::Matrix<double, 6, 6>> pose_covariance;  // world rotation axes
     std::optional<Eigen::Matrix<double, 6, 6>> twist_covariance;
     std::optional<Eigen::Matrix3d> forecast_endpoint_covariance;  // most recent predict() horizon
-    std::vector<ModelProbability>  model_probabilities;
   };
 
   class DiagnosticsProvider

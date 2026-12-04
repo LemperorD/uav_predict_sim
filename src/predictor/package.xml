@@ -1,7 +1,7 @@
 <?xml version="1.0"?>
 <package format="3">
   <name>predictor</name><version>0.1.0</version>
-  <description>3D IMM Kalman prediction and kinematic EGO simulation</description>
+  <description>3D trajectory prediction and kinematic simulation</description>
   <maintainer email="ld@example.com">ld</maintainer><license>MIT</license>
   <buildtool_depend>ament_cmake</buildtool_depend>
   <depend>rclcpp</depend><depend>nav_msgs</depend><depend>std_msgs</depend>

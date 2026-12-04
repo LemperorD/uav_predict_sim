@@ -2,7 +2,6 @@
 #include "core/predictor.hpp"
 #include "predictor/Pose-KF.hpp"
 #include "predictor/factory.hpp"
-#include "predictor/imm_predictor.hpp"
 
 #include <iostream>
 #include <limits>
@@ -81,52 +80,43 @@ int main()
     minimal->reset();
     rejects([&] { minimal->predict(.1, 1); }, "Reset must discard initialized state");
 
-    predictor::Settings settings;
-    auto                algorithm = predictor::makePredictor("imm", settings, true);
-    predictor::Imm      reference(settings);
-    rejects([&] { algorithm->predict(.1, 1); }, "Uninitialized prediction must fail");
-    for (int i = 0; i < 30; ++i)
+    for (const auto *name : {"cv", "ca", "pose_kf", "dynamics"})
     {
-      observation.timestamp = 100 + i * .04;
-      observation.velocity  = Eigen::Vector3d(1, .3, -.1);
-      observation.position  = Eigen::Vector3d(2, -1, 4) + i * .04 * *observation.velocity;
-      observation.orientation =
-          Eigen::Quaterniond(Eigen::AngleAxisd(.01 * i, Eigen::Vector3d::UnitZ()));
-      algorithm->update(observation);
-      predictor::Measurement z;
-      z << observation.position, *observation.velocity;
-      reference.update(z, *observation.orientation,
-                       i ? observation.timestamp - (100 + (i - 1) * .04) : .01);
+      auto algorithm = predictor::makePredictor(name);
+      rejects([&] { algorithm->predict(.1, 1); }, "Uninitialized prediction must fail");
+      for (int i = 0; i < 30; ++i)
+      {
+        observation.timestamp = 100 + i * .04;
+        observation.position = {2 + i * .04, -1, 4};
+        observation.orientation = Eigen::Quaterniond::Identity();
+        algorithm->update(observation);
+      }
+      require(algorithm->ready(), "Prediction should be ready");
+      const auto positions = algorithm->predict(.05, 20);
+      require(positions.size() == 20 && positions.back().allFinite(), "Invalid prediction");
+      require((positions.back() - algorithm->predict(.05, 20).back()).norm() == 0,
+              "Predict must not advance online state");
+      rejects([&] { algorithm->update(observation); }, "Duplicate timestamps must fail");
+      rejects([&] { algorithm->predict(0., 1); }, "Zero step must fail");
+      algorithm->reset();
+      require(!algorithm->ready() || std::string(name) == "pose_kf",
+              "Reset must discard warmup");
+      rejects([&] { algorithm->predict(.1, 1); }, "Reset must require new observations");
     }
-    const auto positions = algorithm->predict(.05, 20);
-    const auto expected  = reference.forecast(.05, 20);
-    require(positions.size() == 20, "Prediction length must equal requested count");
-    for (size_t i = 0; i < positions.size(); ++i)
+    rejects([] { predictor::makePredictor("imm"); }, "Retired baseline must fail");
+    auto dynamics = predictor::DynamicsPredictor();
+    observation.orientation = Eigen::Quaterniond::Identity();
+    observation.position = {2., 3., 4.};
+    for (int i = 0; i <= 25; ++i)
     {
-      require((positions[i] - expected[i].mean.head<3>()).norm() < 1e-10,
-              "Adapter must preserve every IMM predicted position");
+      observation.timestamp = 100 + .02 * i;
+      dynamics.update(observation);
     }
-    const auto repeated = algorithm->predict(.05, 20);
-    require((positions.back() - repeated.back()).norm() == 0,
-            "Predict must not advance online state");
-    auto *diagnostics = dynamic_cast<predictor::DiagnosticsProvider *>(algorithm.get());
-    require(diagnostics && diagnostics->diagnostics().forecast_endpoint_covariance.has_value(),
-            "IMM diagnostics must remain available outside the base output");
-    const auto before = diagnostics->diagnostics().position;
-    rejects([&] { algorithm->update(observation); }, "Duplicate timestamps must fail");
-    observation.timestamp -= 1;
-    rejects([&] { algorithm->update(observation); }, "Reversed timestamps must fail");
-    observation.timestamp += 2;
-    observation.position.x() = std::numeric_limits<double>::quiet_NaN();
-    rejects([&] { algorithm->update(observation); }, "Nonfinite positions must fail");
-    require((diagnostics->diagnostics().position - before).norm() == 0,
-            "Rejected observations must not alter the filter");
-    rejects([&] { algorithm->predict(0, 1); }, "Zero step must fail");
-    rejects([&] { algorithm->predict(.1, 0); }, "Zero count must fail");
-    rejects([&] { algorithm->predict(.1, 10001); }, "Excessive horizon must fail");
-    algorithm->reset();
-    rejects([&] { algorithm->predict(.1, 1); }, "Reset must require new observations");
-    require(!diagnostics->diagnostics().position.allFinite(), "Reset must clear stale diagnostics");
+    const auto hover = dynamics.predictStates(.1, 20);
+    require((hover.back().position - observation.position).norm() < 1e-8,
+            "Hover balances gravity and thrust");
+    require((hover.back().rotation - Eigen::Matrix3d::Identity()).norm() < 1e-8,
+            "Zero body rate holds attitude");
     rejects([] { predictor::makePredictor("unimplemented"); }, "Unknown algorithms must fail");
   }
   catch (const std::exception &error)

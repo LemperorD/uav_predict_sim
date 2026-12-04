@@ -82,11 +82,8 @@ int main()
     o.orientation = Eigen::Quaterniond(0, 0, 0, 0);
     rejects([&] { filter.update(o); });
     require((filter.diagnostics().position - before).norm() == 0, "Rejected update changed state");
-    auto baseline = predictor::makePredictor("kf");
-    baseline->update(o);  // No usable attitude or velocity required by KF baseline.
-    require(baseline->predict(.1, 2).size() == 2, "Factory KF failed");
     require(predictor::makePredictor("pose_kf") != nullptr, "Factory Pose-KF failed");
-    rejects([] { predictor::makePredictor("pose_kf", {}, false); });
+    rejects([] { predictor::makePredictor("pose_kf", false); });
     rejects(
         []
         {

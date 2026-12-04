@@ -21,20 +21,9 @@
     noise_seed: 42
     position_noise_std: 0.15
     velocity_noise_std: 0.10
-    cv_accel_density: 0.30
-    ca_jerk_density: 1.0
-    imm_pose_accel_density: 0.30  # unmodeled acceleration density for IMM pose_kf hypothesis
-    stay_probability: 0.98
-    motion_models: [cv, ca]  # selectable: cv | ca | body_velocity | pose_kf; order defines matrix/probability order
-    # Optional flattened row-major NxN matrix; otherwise use symmetric stay_probability.
-    # model_transition: [0.98, 0.02, 0.02, 0.98]
-    # model_initial_probability: [0.5, 0.5]
     use_attitude: true
-    use_angular_velocity: false  # EGO fake_drone stores acceleration in twist.angular!
     attitude_noise_std: 0.05  # local rotation, rad
-    angular_velocity_noise_std: 0.10  # body axes, rad/s
-    angular_accel_density: 0.30
-    prediction_algorithm: pose_kf  # imm | pose_kf | kf | hybrid | gru | gru_position | limm | learned_ca (learning examples in separate YAMLs)
+    prediction_algorithm: pose_kf  # cv | ca | pose_kf | dynamics | limm | gru | gpr | dynamics_gp
     pose_kf_process_variance: 0.01  # sigma_q, variance per update (paper convention)
     pose_kf_measurement_variance: 0.1  # sigma_r, not standard deviation
     pose_kf_gravity: 9.81

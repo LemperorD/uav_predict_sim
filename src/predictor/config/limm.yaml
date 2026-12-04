@@ -34,18 +34,8 @@
     noise_seed: 42
     position_noise_std: 0.15
     velocity_noise_std: 0.1
-    cv_accel_density: 0.3
-    ca_jerk_density: 1.0
-    imm_pose_accel_density: 0.3
-    stay_probability: 0.98
-    motion_models:
-    - cv
-    - ca
     use_attitude: true
-    use_angular_velocity: false
     attitude_noise_std: 0.05
-    angular_velocity_noise_std: 0.1
-    angular_accel_density: 0.3
     prediction_algorithm: limm
     pose_kf_process_variance: 0.01
     pose_kf_measurement_variance: 0.1
