@@ -1,6 +1,6 @@
 # 自身/受控四旋翼：动力学学习背景
 
-[返回统一题录](../../READING_LIST.html)
+[返回门户题录](../../../../index.html#file=assets%2Fpaper%2FREADING_LIST.html)
 
 ## Torrente2021 — Data-Driven MPC for Quadrotors
 
@@ -16,7 +16,7 @@ Torrente, Guillem; Kaufmann, Elia; Foehn, Philipp; Scaramuzza, Davide；2021；I
 
 **边界**：自身/受控系统；不能把跟踪误差当预测ADE
 
-[在统一题录中阅读](../../READING_LIST.html#Torrente2021) · [原始来源](https://arxiv.org/abs/2102.05773)
+[在统一题录中阅读](../../../../index.html#file=assets%2Fpaper%2FREADING_LIST.html&anchor=Torrente2021) · [原始来源](https://arxiv.org/abs/2102.05773)
 
 ## Bauersfeld2021 — NeuroBEM: Hybrid Aerodynamic Quadrotor Model
 
@@ -32,7 +32,7 @@ Bauersfeld, Leonard; Kaufmann, Elia; Foehn, Philipp; Sun, Sihao; Scaramuzza, Dav
 
 **边界**：自身动力学学习；物理+学习分工
 
-[在统一题录中阅读](../../READING_LIST.html#Bauersfeld2021) · [原始来源](https://www.roboticsproceedings.org/rss17/p042.html)
+[在统一题录中阅读](../../../../index.html#file=assets%2Fpaper%2FREADING_LIST.html&anchor=Bauersfeld2021) · [原始来源](https://www.roboticsproceedings.org/rss17/p042.html)
 
 ## Serrano2024 — Physics-Informed Neural Network for Multirotor Slung Load Systems Modeling
 
@@ -48,4 +48,4 @@ Serrano, Gil; Jacinto, Marcelo; Ribeiro-Gomes, Jose; Pinto, Joao; Guerreiro, Bru
 
 **边界**：自身/受控系统；未来输入边界
 
-[在统一题录中阅读](../../READING_LIST.html#Serrano2024) · [原始来源](https://arxiv.org/html/2405.09428v1)
+[在统一题录中阅读](../../../../index.html#file=assets%2Fpaper%2FREADING_LIST.html&anchor=Serrano2024) · [原始来源](https://arxiv.org/html/2405.09428v1)

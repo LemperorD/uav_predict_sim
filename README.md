@@ -1,16 +1,29 @@
 # 无人机轨迹预测数值仿真
 
-## Windows 读论文，从这里开始
+## 统一项目门户（GitHub Pages / 离线）
 
-**双击仓库根目录 [START_HERE.html](START_HERE.html)，进入[我要看的论文题录（34篇、10类）](assets/paper/READING_LIST.html)。**
-新增弹道/再入、高超声速、拦截相关预测、固定翼和混合空中目标，详见[分类目录](assets/paper/noncooperative/README.md)。
-题录对应的可编辑文件是 [READING_LIST.md](assets/paper/READING_LIST.md)；每日安排与阅读问题见[本周阅读计划](assets/docs/reading_plan_20261202.md)。
+打开 **[项目门户 index.html](index.html)**，可在同一页面检索和阅读项目文档、实验报告、JSON/CSV 数据、图表、预测器 API、配置与源码。GitHub Pages 根地址使用同一个入口，支持文档及小节直达链接和浏览器前进/后退。
 
-- **论文题录**：要读哪些论文、完整题名、优先级、PDF/在线入口。
-- **Related Work中英文稿**：论文正文草稿，位于`assets/docs/related_work*.md`。
-- **BibTeX引用库**：`assets/docs/related_work.bib`，可导入文献管理软件。
-- 34篇分类文献中4篇已有本地PDF、30篇提供联网阅读入口；阅读不需要Python/ROS。
-- 复制到Windows时保留整个目录结构；便携包解压后也从`START_HERE.html`进入。用`python3 scripts/build_reading_pack.py`重新生成阅读包（输出到`outputs/uav_reading_20261203.zip`）。
+- **使用与复现**：环境准备、编译运行、学习模型、统一 benchmark。
+- **研究文档与 API**：研究结论、输入条件、算法原理、C++ / Python 接口。
+- **实验与数据**：历史报告、复杂机动评测、正式 baseline、图表和轻量统计；不同实验协议分别阅读。
+- **文献与引用**：[34 篇分类题录](index.html#file=assets%2Fpaper%2FREADING_LIST.html)、本地 PDF、在线来源、中英文稿与 BibTeX。
+- `outputs/` 中的原始数据、权重和逐步预测被 Git 忽略，仅在本地使用；网页不执行 ROS 仿真或训练。
+
+Windows 保留整个仓库目录，双击 `index.html` 即可使用，无需 Python/ROS。API 手册、论文题录、文档和 JSON/CSV 文本已内嵌，图表和 PDF 使用仓库相对路径。阅读包使用同一个门户。
+
+更新资料后，在仓库根目录重新生成并提交 HTML：
+
+```bash
+python3 -m pip install -r scripts/portal/requirements.txt
+python3 scripts/build_predictor_docs.py  # API 源码改变时先刷新接口参考
+python3 scripts/build_project_portal.py
+python3 scripts/build_project_portal.py --check
+```
+
+生成器扫描 `assets/`、项目模块和脚本，纳入文档、实验统计、图表、配置、接口源码及上游仿真器自有 README；排除构建缓存、第三方库手册、测试源码和 `outputs/`。Markdown 等源文件仍是维护入口，不直接编辑生成的 HTML。更完整的发布与维护说明见[门户维护说明](assets/docs/project_portal.md)。
+
+`python3 scripts/build_reading_pack.py` 会更新题录、重建门户并生成 Windows 阅读包（默认 `outputs/uav_reading_20261203.zip`）。34 篇分类文献中 4 篇已有本地 PDF，其余提供在线入口；每日阅读问题见[阅读计划](assets/docs/reading_plan_20261202.md)。
 
 ## 仓库内容索引
 
@@ -29,12 +42,14 @@
 
 生成运动轨迹，通过引用的运动学仿真器输出里程计，加入观测噪声后执行 Pose-KF / KF / IMM / 混合学习 / 纯学习轨迹预测，并通过 Pangolin 实时显示轨迹与误差曲线。
 
-- [离线 HTML：所有预测器原理与 API](assets/docs/predictors.html)
+- [预测器原理与 API](index.html#file=assets%2Fdocs%2Fpredictors.html)
 - [现有研究材料与结论梳理](assets/docs/research_inventory_20261202.md)
 - [跨对象非合作目标详细调研](assets/docs/noncooperative_target_review_20261203.md)
 - [原13篇入门文献与阅读安排](assets/docs/reading_plan_20261202.md)
 - [Related Work 中文正文](assets/docs/related_work.md) / [English draft](assets/docs/related_work_en.md) / [BibTeX](assets/docs/related_work.bib)
 - [九项baseline统一训练与评测](src/predictor/learning/BENCHMARK_README.md) / [正式报告](assets/reports/20261202-baseline-formal.md)
+- [复杂轨迹传统baseline复现与数据生成](src/predictor/learning/BENCHMARK_README.md#2026-12-03复杂轨迹传统方法复现)：八类机动、固定历史主表与RLS连续运行对照。
+- [复杂轨迹传统方法评测报告](assets/reports/20261203-classical-complex.md)：七项固定历史对照、三项连续动力学对照及独立审计。
 - [Baseline 选择与统一实验协议](assets/docs/baseline_protocol.md)
 - [文献来源、输入条件与代码映射](assets/docs/related_work_matrix.md)
 - [编译、运行与结果说明](src/predictor/README.md)

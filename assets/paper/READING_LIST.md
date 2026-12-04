@@ -1,6 +1,6 @@
 # 我要看的论文题录：34篇分类阅读
 
-更新：2026-12-03。Windows打开同目录[READING_LIST.html](READING_LIST.html)，或根目录START_HERE.html。
+更新：2026-12-03。Windows双击根目录 index.html，或直接进入[门户题录](../../index.html#file=assets%2Fpaper%2FREADING_LIST.html)。
 
 4篇已有本地PDF，30篇需联网或机构访问。详细方法解释见[跨对象调研](../docs/noncooperative_target_review_20261203.md)。
 

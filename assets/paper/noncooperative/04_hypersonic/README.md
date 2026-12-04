@@ -1,6 +1,6 @@
 # 高超声速目标：机动模式、物理融合与稀疏观测
 
-[返回统一题录](../../READING_LIST.html)
+[返回门户题录](../../../../index.html#file=assets%2Fpaper%2FREADING_LIST.html)
 
 ## Zhang2022HGV — Motion State Recognition and Trajectory Prediction of Hypersonic Glide Vehicle Based on Deep Learning
 
@@ -16,7 +16,7 @@ Zhang, Junbiao; Xiong, Jiajun; Li, Lingzhi; Xi, Qiushi; Chen, Xin; Li, Fan；202
 
 **边界**：出版社入口受限；仅依据原文摘要和题录给出高层定位。
 
-[在统一题录中阅读](../../READING_LIST.html#Zhang2022HGV) · [原始来源](https://doi.org/10.1109/ACCESS.2022.3150830)
+[在统一题录中阅读](../../../../index.html#file=assets%2Fpaper%2FREADING_LIST.html&anchor=Zhang2022HGV) · [原始来源](https://doi.org/10.1109/ACCESS.2022.3150830)
 
 ## Li2022Intent — Intelligent Trajectory Prediction Algorithm for Reentry Glide Target Based on Intention Inference
 
@@ -32,7 +32,7 @@ Li, Mingjie; Zhou, Chijun; Shao, Lei; Lei, Humin; Luo, Changxin；2022；Applied
 
 **边界**：场景和意图先验比本文位姿输入更强；不直接作为同输入对照。
 
-[在统一题录中阅读](../../READING_LIST.html#Li2022Intent) · [原始来源](https://www.mdpi.com/2076-3417/12/21/10796)
+[在统一题录中阅读](../../../../index.html#file=assets%2Fpaper%2FREADING_LIST.html&anchor=Li2022Intent) · [原始来源](https://www.mdpi.com/2076-3417/12/21/10796)
 
 ## Lu2024PhysNODE — Enhanced Trajectory Forecasting for Hypersonic Glide Vehicle via Physics-Embedded Neural ODE
 
@@ -48,7 +48,7 @@ Lu, Shaoning; Qian, Yue；2024；Drones。
 
 **边界**：验证来自模拟HGV数据；数据需向作者申请，不能称公开可复现基准。
 
-[在统一题录中阅读](../../READING_LIST.html#Lu2024PhysNODE) · [原始来源](https://www.mdpi.com/2504-446x/8/8/377)
+[在统一题录中阅读](../../../../index.html#file=assets%2Fpaper%2FREADING_LIST.html&anchor=Lu2024PhysNODE) · [原始来源](https://www.mdpi.com/2504-446x/8/8/377)
 
 ## Liang2025Maneuver — Trajectory Prediction Algorithm Based on Maneuver Analysis for Hypersonic Glide Vehicles in a Deep Neural Network
 
@@ -64,7 +64,7 @@ Liang, Xinru; Gao, Changsheng; Jing, Wuxing；2025；Astrodynamics。
 
 **边界**：2025正式卷期；DOI中的2024不是卷期年份。无原文同协议数值复现。
 
-[在统一题录中阅读](../../READING_LIST.html#Liang2025Maneuver) · [原始来源](https://www.sciopen.com/article/10.1007/s42064-024-0257-x)
+[在统一题录中阅读](../../../../index.html#file=assets%2Fpaper%2FREADING_LIST.html&anchor=Liang2025Maneuver) · [原始来源](https://www.sciopen.com/article/10.1007/s42064-024-0257-x)
 
 ## Lian2025Partial — Hypersonic Trajectory Prediction Based on Partially Observable Information
 
@@ -80,7 +80,7 @@ Lian, Fangjia; Li, Bangjie; Yang, Qisong; Zhao, Jiufen；2025；Advances in Spac
 
 **边界**：论文摘要面向再入预测；非合作性需按输入条件判断，而非按目标类别判断。
 
-[在统一题录中阅读](../../READING_LIST.html#Lian2025Partial) · [原始来源](https://www.sciencedirect.com/science/article/pii/S0273117725007744)
+[在统一题录中阅读](../../../../index.html#file=assets%2Fpaper%2FREADING_LIST.html&anchor=Lian2025Partial) · [原始来源](https://www.sciencedirect.com/science/article/pii/S0273117725007744)
 
 ## Cai2026Missing — Convolutional Interactive Learning Network with Auxiliary Features for Hypersonic Glide Vehicle Trajectory Prediction under Data Missing Scenarios
 
@@ -96,4 +96,4 @@ Cai, Yuepeng; Zhuang, Xuebin; Zhong, Yuanfu; Xie, Heng；2026；Aerospace Scienc
 
 **边界**：只作前沿补充，不据摘要编造架构、缺测填补流程或因果性结论。
 
-[在统一题录中阅读](../../READING_LIST.html#Cai2026Missing) · [原始来源](https://www.sciencedirect.com/science/article/pii/S1270963826006024)
+[在统一题录中阅读](../../../../index.html#file=assets%2Fpaper%2FREADING_LIST.html&anchor=Cai2026Missing) · [原始来源](https://www.sciencedirect.com/science/article/pii/S1270963826006024)

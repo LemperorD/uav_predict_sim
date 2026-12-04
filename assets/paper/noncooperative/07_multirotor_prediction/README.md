@@ -1,6 +1,6 @@
 # 多旋翼与非合作无人机：直接相关预测工作
 
-[返回统一题录](../../READING_LIST.html)
+[返回门户题录](../../../../index.html#file=assets%2Fpaper%2FREADING_LIST.html)
 
 ## Tang2025 — A learning-based interacting multiple model filter for trajectory prediction of small multirotor drones considering differential sequences
 
@@ -16,7 +16,7 @@ Tang, Rong; Ng, Kam K. H.; Li, Lishuai; Yang, Zhao；2025；Transportation Resea
 
 **边界**：非合作目标、差分序列融合；最直接竞争者
 
-[在统一题录中阅读](../../READING_LIST.html#Tang2025) · [原始来源](https://scholars.cityu.edu.hk/en/publications/a-learning-based-interacting-multiple-model-filter-for-trajectory/)
+[在统一题录中阅读](../../../../index.html#file=assets%2Fpaper%2FREADING_LIST.html&anchor=Tang2025) · [原始来源](https://scholars.cityu.edu.hk/en/publications/a-learning-based-interacting-multiple-model-filter-for-trajectory/)
 
 ## Nacar2025 — VECTOR: Velocity-Enhanced GRU Neural Network for Real-Time 3D UAV Trajectory Prediction
 
@@ -32,7 +32,7 @@ Nacar, Omer; Abdelkader, Mohamed; Ghouti, Lahouari; Gabr, Khaled; Al-Batati, Abd
 
 **边界**：非合作目标、速度表示；本项目仅作Velocity-GRU适配
 
-[在统一题录中阅读](../../READING_LIST.html#Nacar2025) · [原始来源](https://www.mdpi.com/2504-446X/9/1/8)
+[在统一题录中阅读](../../../../index.html#file=assets%2Fpaper%2FREADING_LIST.html&anchor=Nacar2025) · [原始来源](https://www.mdpi.com/2504-446X/9/1/8)
 
 ## Islam2026 — Physics-guided residual learning for phase-aware UAV trajectory prediction in urban environments
 
@@ -48,7 +48,7 @@ Islam, Md Ashraful; Förster, Stanley; Zhang, Tianxiong; Fricke, Hartmut；2026�
 
 **边界**：非合作预测后的物理融合讨论；不能直接照搬主表
 
-[在统一题录中阅读](../../READING_LIST.html#Islam2026) · [原始来源](https://www.nature.com/articles/s41598-026-67222-5)
+[在统一题录中阅读](../../../../index.html#file=assets%2Fpaper%2FREADING_LIST.html&anchor=Islam2026) · [原始来源](https://www.nature.com/articles/s41598-026-67222-5)
 
 ## Pliska2024 — Towards Safe Mid-Air Drone Interception: Strategies for Tracking & Capture
 
@@ -64,7 +64,7 @@ Pliska, Michal; Vrba, Matouš; Báča, Tomáš; Saska, Martin；2024；IEEE Robo
 
 **边界**：非合作目标、估计—预测边界
 
-[在统一题录中阅读](../../READING_LIST.html#Pliska2024) · [原始来源](https://arxiv.org/html/2405.13542v2)
+[在统一题录中阅读](../../../../index.html#file=assets%2Fpaper%2FREADING_LIST.html&anchor=Pliska2024) · [原始来源](https://arxiv.org/html/2405.13542v2)
 
 ## Xie2022 — Efficient and Robust Online Trajectory Prediction for Non-Cooperative Unmanned Aerial Vehicles
 
@@ -80,7 +80,7 @@ Xie, Guangrui; Chen, Xi；2022；Journal of Aerospace Information Systems。
 
 **边界**：非合作预测；在线适应性补充。学位论文不视为期刊最终正文
 
-[在统一题录中阅读](../../READING_LIST.html#Xie2022) · [原始来源](https://doi.org/10.2514/1.I010997)
+[在统一题录中阅读](../../../../index.html#file=assets%2Fpaper%2FREADING_LIST.html&anchor=Xie2022) · [原始来源](https://doi.org/10.2514/1.I010997)
 
 ## Perrusquia2024RC — Reservoir Computing for Drone Trajectory Intent Prediction: A Physics Informed Approach
 
@@ -96,4 +96,4 @@ Perrusquía, Adolfo; Guo, Weisi；2024；IEEE Transactions on Cybernetics。
 
 **边界**：物理融合方式比较
 
-[在统一题录中阅读](../../READING_LIST.html#Perrusquia2024RC) · [原始来源](https://dspace.lib.cranfield.ac.uk/bitstream/1826/21253/1/Reservoir_computing_for_drone_trajectory-2024.pdf)
+[在统一题录中阅读](../../../../index.html#file=assets%2Fpaper%2FREADING_LIST.html&anchor=Perrusquia2024RC) · [原始来源](https://dspace.lib.cranfield.ac.uk/bitstream/1826/21253/1/Reservoir_computing_for_drone_trajectory-2024.pdf)

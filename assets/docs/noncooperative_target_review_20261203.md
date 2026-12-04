@@ -2,7 +2,7 @@
 
 核对日期：2026-12-03。检索从一般机动目标建模与跟踪，扩展至弹道/再入目标、拦截相关预测、高超声速目标、固定翼和混合空中目标。此处整理公开研究的任务、输入和方法思想，不包含制导实现、拦截参数或武器系统优化。
 
-[统一分类题录](../paper/READING_LIST.html) · [分类目录](../paper/noncooperative/README.md) · [BibTeX](related_work.bib) · [中文正文](related_work.md) · [英文正文](related_work_en.md)
+[统一分类题录](../../index.html#file=assets%2Fpaper%2FREADING_LIST.html) · [分类目录](../paper/noncooperative/README.md) · [BibTeX](related_work.bib) · [中文正文](related_work.md) · [英文正文](related_work_en.md)
 
 ## 最重要的结论
 

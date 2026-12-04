@@ -1,6 +1,6 @@
 # LIMM 算法复现与小规模验证
 
-2026-11-11；实现位于 [learning/](../../learning/README.md)，
+2026-11-11；实现位于 [learning/](../../src/predictor/learning/README.md)，
 源论文 DOI：10.1016/j.trc.2025.105115。
 已实现差分序列、三路 Transformer-LSTM、完整可微分IMM、学习状态/Q/R、
 两阶段训练、检查点推理、CSV评估和独立ROS在线预测。
@@ -12,7 +12,7 @@ Transformer/LSTM封装可随 `learning/` 独立拆分，无需主仓库ROS源码
 未获得作者代码、原始17组完整数据与权重，**未完成论文表2/3的性能复现**。
 本报告是工程验证：合成数据上能训练、数值稳定、推理可恢复、在线与离线一致。
 不能把下列误差与论文的真实飞行测试数值直接比较。
-网络宽度等假设与数值稳定性处理详见 [包说明](../../learning/README.md#算法细节和复现假设)。
+网络宽度等假设与数值稳定性处理详见 [包说明](../../src/predictor/learning/README.md#算法细节和复现假设)。
 
 ## 实验配置
 
@@ -69,7 +69,7 @@ LIMM在本次小实验中略优于CV及三条上游路线。上游位置路线�
 - [完整配置、来源SHA256、逐轮损失和全部指标](20261111-limm-results.json)
 - 本机权重：`outputs/limm_smoke_20261111/model.pt`（保留在工作区，未提交大权重文件）。
 - 本机测试预测：`outputs/limm_smoke_20261111/predictions.csv`。
-- 重跑命令见 [learning/README.md](../../learning/README.md#快速运行已验证的小实验)，
+- 重跑命令见 [learning/README.md](../../src/predictor/learning/README.md#快速运行已验证的小实验)，
   对应数据目录为 `outputs/limm_synthetic_20261111`，实验目录为 `outputs/limm_smoke_20261111`。
 
 正式论文对比需准备MavicAir2/Payload的独立飞行时间划分，按论文训练并对15组新域数据评估，

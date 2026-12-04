@@ -25,7 +25,7 @@ c 的单位为 m/s²；mu 是惯量归一化力矩，单位 rad/s²。如果“�
 
 ## 实现与协议
 
-- 实现：[uav_dynamics](../../learning/uav_dynamics/estimator.py)；完整推导、参数、API、ROS命令：[使用说明](../../learning/DYNAMICS_README.md)。
+- 实现：[uav_dynamics](../../src/predictor/learning/uav_dynamics/estimator.py)；完整推导、参数、API、ROS命令：[使用说明](../../src/predictor/learning/DYNAMICS_README.md)。
 - 16维误差状态包括位置、速度、SO(3)姿态误差、角速度、比推力、三轴旋转输入。只更新位置和四元数，不读取真值、测量速度或 twist.angular。
 - 关联模型为 z[k+1]=A z[k]，z=[c-g,u_x,u_y,u_z]，每.1秒RLS更新、遗忘因子.995。滤波采用输入随机游走，A仅用于预测；预测使用奇异值不超过1的收缩版本，少于20个关联样本时使用恒控制。
 - A反映滤波后潜在输入的时间关联，存在滤波相关与自变量误差；不是旋翼分配矩阵、真实控制参数或推力—力矩因果关系。约束依赖当前数值坐标尺度。
@@ -135,7 +135,7 @@ c 的单位为 m/s²；mu 是惯量归一化力矩，单位 rad/s²。如果“�
 - 既有ROS日志回放：`outputs/dynamics_ros_replay_20261130/`。
 - [可审计指标快照、全部配置、输入/代码哈希和滞后诊断](20261130-dynamics-results.json)。
 - [实验时源码快照](20261130-dynamics-source.zip)：与原始指标哈希一致；2026-12-01仅对工作区代码执行Black格式整理，数值逻辑未变。
-- [复现实验/API/ROS命令](../../learning/DYNAMICS_README.md)。
+- [复现实验/API/ROS命令](../../src/predictor/learning/DYNAMICS_README.md)。
 
 ## 实验支持的下一步
 

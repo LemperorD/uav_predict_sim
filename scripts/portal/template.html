@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="无人机轨迹预测项目统一门户：研究文档、实验报告与数据、预测器API、文献和复现配置。">
+<title>无人机轨迹预测 · 项目门户</title>
+<style>
+:root{--ink:#173044;--muted:#596f80;--line:#dce5eb;--accent:#006b68;--bg:#f3f6f8}*{box-sizing:border-box}[hidden]{display:none!important}body{margin:0;color:var(--ink);background:var(--bg);font:16px/1.75 system-ui,-apple-system,"Microsoft YaHei",sans-serif}a{color:var(--accent);overflow-wrap:anywhere}button,input,select{font:inherit}button,a.button{cursor:pointer;border:1px solid var(--line);background:white;border-radius:7px;padding:7px 13px;color:var(--ink);text-decoration:none}button:hover,a.button:hover{border-color:var(--accent);color:var(--accent)}button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #e1a53b;outline-offset:2px}.site-header{background:#112e40;color:white;padding:34px max(24px,calc((100vw - 1440px)/2));border-top:5px solid #25b4a2}.site-header .eyebrow{color:#8fe1d1;letter-spacing:.14em;font-size:14px}h1{font-size:clamp(26px,3vw,40px);line-height:1.3;margin:12px 0}.site-header p{color:#c4d5df;max-width:850px;margin:10px 0}.site-header a{color:#9ce5d8}.stats{display:flex;gap:28px;flex-wrap:wrap;margin-top:24px}.stats strong{font-size:26px;color:white}.stats span{font-size:14px;color:#bdced8;margin-left:8px}.layout{display:grid;grid-template-columns:300px minmax(0,1fr);max-width:1490px;margin:auto;padding:24px;gap:24px}aside{position:sticky;top:20px;align-self:start;max-height:calc(100vh - 40px);overflow:auto}aside h2{font-size:14px;letter-spacing:.08em;color:var(--muted);margin:24px 0 8px}nav{display:grid;gap:5px}nav button{text-align:left;background:transparent;border-color:transparent;display:flex;justify-content:space-between;gap:8px}nav button[aria-pressed=true]{background:#dff1ed;color:#005e58;font-weight:650}nav small{font-size:14px}.search{width:100%;padding:11px;border:1px solid #becdd6;border-radius:8px;background:white}main{min-width:0}.panel{background:white;border:1px solid var(--line);border-radius:12px;padding:26px;margin-bottom:20px}h2{font-size:24px;line-height:1.4;margin:0 0 16px}h3{line-height:1.45}p{margin:12px 0}.muted,.path{color:var(--muted)}.path{font:14px/1.6 ui-monospace,monospace;overflow-wrap:anywhere}.cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.card{display:block;text-decoration:none;text-align:left;padding:20px;border:1px solid var(--line);border-radius:9px;background:#fff}.card strong{display:block;font-size:19px;color:var(--ink);margin-bottom:6px}.card img{display:block;width:100%;height:155px;object-fit:contain;background:#f5f8fa;margin:12px 0 0;border-radius:5px}.card span{display:block;color:var(--muted);font-size:15px}.tag{font-size:14px;color:var(--accent);background:#e3f3ef;padding:3px 9px;border-radius:4px}.toolbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:18px}.toolbar h2{margin:0 auto 0 0}.notice{border-left:3px solid #ce9634;padding:12px 16px;background:#fff8e9}.resource{display:grid;grid-template-columns:1fr auto;gap:12px;padding:17px 0;border-bottom:1px solid var(--line);align-items:center}.resource button.open{background:none;border:0;text-align:left;padding:0;font-weight:600;color:var(--ink);font-size:17px}.resource .path{margin-top:4px}.resource .meta{font-size:14px;color:var(--muted)}.pager{display:flex;align-items:center;justify-content:center;gap:18px;margin-top:20px}.reader img{max-width:100%;height:auto}.reader{overflow-wrap:anywhere}.reader h1{font-size:30px}.reader h2{margin-top:30px}.reader h3{margin-top:24px}.reader table{display:block;overflow:auto;max-width:100%;border-collapse:collapse;font-size:14px;margin:18px 0}.reader th,.reader td{padding:10px 13px;border:1px solid var(--line);text-align:left;vertical-align:top;min-width:90px}.reader th{background:#edf4f6}.reader pre{overflow:auto;background:#112e40;color:#e3f0f5;padding:20px;border-radius:8px;font:14px/1.65 ui-monospace,monospace;white-space:pre;max-height:650px}.reader code{font-family:ui-monospace,monospace}.reader :not(pre)>code{background:#edf3f5;padding:2px 5px}.reader blockquote{margin:16px 0;border-left:3px solid #82bdb6;padding:4px 18px;background:#f0f8f6}.reader iframe{width:100%;height:76vh;border:1px solid var(--line);border-radius:8px;background:white}.toc{border:1px solid var(--line);border-radius:8px;padding:12px 18px}.toc summary{cursor:pointer;font-weight:600}.toc a{display:block;padding:3px 0}.viewer-tools{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.viewer-tools .path{flex:1;min-width:180px}select{padding:6px 30px 6px 10px;border:1px solid var(--line);border-radius:6px;color:var(--ink);background:white;appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='m1 1 5 5 5-5' stroke='%23173044' fill='none'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 10px center}footer{font-size:14px;color:var(--muted);padding:10px 0 30px}#file-search{min-width:220px;max-width:100%;padding:6px 10px;border:1px solid var(--line);border-radius:6px}@media(max-width:850px){.layout{grid-template-columns:1fr;padding:14px;gap:16px}aside{position:static;max-height:none}aside h2{margin-top:12px}nav{display:flex;overflow:auto;gap:6px;padding-bottom:8px}nav button{white-space:nowrap;font-size:14px;border-color:var(--line)}nav small{margin-left:8px}.site-header{padding:24px}.panel{padding:18px}.cards{grid-template-columns:1fr}.resource{grid-template-columns:1fr}.stats{gap:15px}.reader iframe{height:70vh}}@media print{.site-header,aside,.toolbar,.viewer-tools,footer{display:none}.layout{display:block;padding:0}.panel{border:0}.reader pre{white-space:pre-wrap;max-height:none;background:#eee;color:black}}
+
+.summaries{margin-bottom:14px}.summaries h3{margin:0;font-size:19px}
+.summary-links{display:flex;flex-wrap:wrap;gap:8px 17px}
+.reference-content>section,.reference-content>article{border-top:1px solid var(--line);margin-top:24px;padding-top:12px}
+.reference-content :is(section,article)[id]{scroll-margin-top:18px}
+.reference-content>section h2{margin-top:8px}
+.reference-content>article h3{margin:12px 0}
+.reference-content .tags,.reference-content .jump{display:flex;gap:8px 14px;flex-wrap:wrap}
+.reference-content .tags span{font-size:14px;color:var(--accent);background:#e3f3ef;padding:2px 8px;border-radius:4px}
+.reference-content dt{font-weight:600;margin-top:10px}.reference-content dd{margin-left:0}
+.reference-content .source,.reference-content .meta{font-size:14px;color:var(--muted)}
+.reader-filter{display:flex;gap:8px 12px;align-items:center;flex-wrap:wrap;margin-bottom:16px}
+.reader-filter input{width:min(100%,320px)}.reader-filter p{margin:0}
+@media print{.reader-filter{display:none}}
+</style>
+</head>
+<body>
+<header class="site-header"><div class="eyebrow">UAV PREDICTION LAB / PROJECT ATLAS</div><h1>无人机轨迹预测 · 项目门户</h1><p>从研究问题到算法接口，从实验协议到结果数据。仓库中的文档、图表、文献与复现入口，在这里统一查阅。</p><p><a href="https://github.com/LemperorD/uav_predict_sim">GitHub 仓库</a> · GitHub Pages / Windows 离线阅读</p><div class="stats" id="stats"></div></header>
+<div class="layout"><aside><label for="search">搜索整个项目资料</label><input class="search" id="search" type="search" placeholder="方法、API、指标、文件名…"><h2>资料导航</h2><nav id="nav" aria-label="资料分类"></nav><p class="muted" style="font-size:14px">支持全文搜索、页内阅读和原文件下载。新实验归档后运行生成脚本即可更新门户。</p></aside>
+<main id="main"><section id="home" class="panel">
+<h2>项目概览</h2>
+<div class="cards summaries">
+<section class="card">
+  <h3>预测器原理与 API</h3>
+  <p>C++ 通过 <code>makePredictor</code> 创建预测器，用 <code>update</code> 写入观测，用 <code>predict(step, count)</code> 读取未来位置序列，用 <code>reset</code> 清空状态。</p>
+  <p>Python 参考包含 LIMM、混合模型、动力学估计和神经微分的公共签名、参数和默认值。</p>
+  <div class="summary-links">
+    <a href="#file=assets%2Fdocs%2Fpredictors.html&amp;anchor=contracts">C++ 接口</a>
+    <a href="#file=assets%2Fdocs%2Fpredictors.html&amp;anchor=api">Python API</a>
+    <a href="#file=assets%2Fdocs%2Fpredictors.html&amp;anchor=ros">ROS 与 CSV</a>
+    <a href="#file=assets%2Fdocs%2Fpredictors.html">完整手册</a>
+  </div>
+</section>
+<section class="card">
+  <h3>论文题录与阅读</h3>
+  <p id="paper-summary"></p>
+  <p>每条记录包含观测条件、证据范围、阅读问题和来源。可按分类浏览，也可用题名、作者或关键词搜索。</p>
+  <div class="summary-links">
+    <a href="#file=assets%2Fpaper%2FREADING_LIST.html">全部题录</a>
+    <a href="#file=assets%2Fpaper%2FREADING_LIST.html&amp;anchor=07_multirotor_prediction">多旋翼预测</a>
+    <a href="#file=assets%2Fpaper%2FREADING_LIST.html&amp;anchor=09_differentiation">含噪微分</a>
+  </div>
+</section>
+</div>
+<div class="cards" id="quick"></div><h3>实验结果怎么读</h3><p>先确认输入条件与实验协议，再比较误差指标。不同历史窗口、数据集和运行模式下的结果，需要分别阅读。</p><div class="cards" id="experiments"></div><p class="notice">GitHub Pages 提供静态资料浏览。ROS 仿真、模型训练与推理在本地运行；<code>outputs/</code> 中的原始轨迹、权重和逐步预测未随 Git 发布。这里收录 <code>assets/reports/</code> 中的报告、图表、CSV 与 JSON 统计。</p><h3>本地快速开始</h3><div class="reader"><pre><code>scripts/colconBuild.sh
+scripts/run_simulation.sh --headless --output-dir outputs/my_new_run</code></pre></div><p>先按“编译与运行”文档准备 ROS、Eigen 等依赖。学习模型另需 Python 环境与检查点；阅读门户本身无需 Python 或 ROS。</p></section>
+<section id="listing" class="panel" hidden><div class="toolbar"><h2 id="list-title">全部资料</h2><label>类型 <select id="type"><option value="">全部类型</option><option value="md">文档</option><option value="html">页内参考</option><option value="json">JSON 数据</option><option value="csv">CSV 数据</option><option value="image">图表</option><option value="pdf">PDF</option><option value="yaml">YAML 配置</option><option value="source">源码 / 脚本</option></select></label></div><p id="result-count" class="muted" aria-live="polite"></p><div id="results"></div><div class="pager"><button id="prev">上一页</button><span id="page-info"></span><button id="next">下一页</button></div></section>
+<section id="viewer" class="panel" hidden><div class="toolbar"><button id="back">返回资料列表</button><button id="print">打印 / 保存 PDF</button></div><div class="viewer-tools"><span class="path" id="viewer-path"></span><a class="button" id="original">原文件</a><a class="button" id="download" download>下载</a><button id="copy" hidden>复制内容</button></div><h2 id="viewer-title" style="margin-top:18px"></h2><div id="reader" class="reader"></div></section>
+<noscript><section class="panel"><p>请启用 JavaScript 以使用页内阅读和搜索。</p></section></noscript>
+<footer>内容来自仓库文件。保留原始路径与实验日期；历史报告不代表当前统一协议下的排名。</footer></main></div>
+<script id="portal-data" type="application/json">PORTAL_DATA_PLACEHOLDER</script>
+<script>
+'use strict';
+const data=JSON.parse(document.getElementById('portal-data').textContent), files=data.files, byPath=new Map(files.map(f=>[f.path,f]));
+const $=id=>document.getElementById(id), groups=['项目概览','全部资料','使用与复现','研究文档','API 与方法','实验与数据','文献与引用','配置','源码与脚本','历史计划'];
+const imageKinds=['png','svg','jpg','jpeg','gif','webp'], sourceKinds=['py','cpp','hpp','h','sh'];
+let currentGroup='项目概览', page=0, selected=null;
+const escapeHTML=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function fileHash(path,fragment=''){return '#file='+encodeURIComponent(path)+(fragment?'&anchor='+encodeURIComponent(fragment):'')}
+function routeFile(path,fragment=''){
+  const hash=fileHash(path,fragment);
+  if(location.hash===hash){showFile(path,fragment)}else location.hash=hash;
+}
+function routeGroup(group){const hash='#group='+encodeURIComponent(group);if(location.hash===hash){page=0;listing()}else location.hash=hash}
+function card(title,description,path){const b=document.createElement('button');b.className='card';b.innerHTML='<strong>'+escapeHTML(title)+'</strong><span>'+escapeHTML(description)+'</span>';b.onclick=()=>routeFile(path);return b}
+$('stats').innerHTML='<div><strong>'+files.filter(f=>f.kind==='md').length+'</strong><span>篇项目文档</span></div><div><strong>'+files.filter(f=>f.group==='实验与数据').length+'</strong><span>项实验资料</span></div><div><strong>'+data.papers+'</strong><span>篇分类文献</span></div><div><strong>'+files.length+'</strong><span>项可检索资源</span></div>';
+$('paper-summary').textContent=data.papers+' 篇文献，分 '+data.categories+' 类，其中 '+data.offlinePapers+' 篇可通过本地 PDF 离线阅读。';
+[['编译与运行','环境准备、仿真启动、ROS 话题与输出格式','src/predictor/README.md'],['研究现状与方法选择','已有结论、证据边界与下一步研究问题','assets/docs/research_inventory_20261202.md'],['统一 benchmark 复现','数据生成、训练、审计及结果归档','src/predictor/learning/BENCHMARK_README.md'],['视觉位姿输入的方法比较','观测条件、导数估计和适用范围','assets/docs/视觉位姿预测方法与差分精度.md']].forEach(a=>$('quick').append(card(...a)));
+[['复杂机动 · 传统方法','2026-12-03 / 八类机动；固定历史与连续运行分别对照','assets/reports/20261203-classical-complex.md'],['九项 baseline · 正式评测','2026-12-02 / 统一历史与未来时域；含学习方法','assets/reports/20261202-baseline-formal.md']].forEach((a,i)=>{const b=card(...a),img=document.createElement('img');img.src=i?'assets/reports/baseline_formal_20261202/comparison.png':'assets/reports/20261203-classical-complex/comparison.png';img.alt=i?'九项 baseline 正式评测图':'复杂轨迹传统方法评测图';img.loading='lazy';b.append(img);$('experiments').append(b)});
+function navigation(){ $('nav').replaceChildren();for(const group of groups){const b=document.createElement('button');b.setAttribute('aria-pressed',String(group===currentGroup));const count=group==='项目概览'?'':group==='全部资料'?files.length:files.filter(f=>f.group===group).length;b.innerHTML=escapeHTML(group)+'<small>'+count+'</small>';b.onclick=()=>{ $('search').value='';$('type').value='';routeGroup(group)};$('nav').append(b)}}
+function listing(){selected=null;$('viewer').hidden=true;const isHome=currentGroup==='项目概览'&&!$('search').value;$('home').hidden=!isHome;$('listing').hidden=isHome;navigation();if(isHome)return;const query=$('search').value.trim().toLowerCase(), kind=$('type').value;const found=files.filter(f=>(['全部资料','项目概览'].includes(currentGroup)||f.group===currentGroup)&&(!kind||(kind==='image'?imageKinds.includes(f.kind):kind==='source'?sourceKinds.includes(f.kind):f.kind===kind))&&(!query||(f.title+' '+f.path+' '+(f.text||'')+' '+(f.search||'')).toLowerCase().includes(query)));const max=Math.max(1,Math.ceil(found.length/25));page=Math.min(page,max-1);$('list-title').textContent=query?'搜索结果':currentGroup;$('result-count').textContent='共 '+found.length+' 项资料'+(query?' · 关键词「'+query+'」':'');$('results').replaceChildren();for(const f of found.slice(page*25,page*25+25)){const row=document.createElement('div');row.className='resource';row.innerHTML='<div><button class="open">'+escapeHTML(f.title)+'</button><div class="path">'+escapeHTML(f.path)+'</div></div><span class="meta">'+escapeHTML(f.kind.toUpperCase())+' · '+(f.size/1024).toFixed(1)+' KB</span>';row.querySelector('button').onclick=()=>routeFile(f.path);$('results').append(row)}if(!found.length)$('results').textContent='没有匹配资料，请换一个关键词或类型。';$('page-info').textContent=(page+1)+' / '+max;$('prev').disabled=page===0;$('next').disabled=page+1>=max}
+function addContents(container, path, isReference){
+  const headings = container.querySelectorAll(isReference ? ':scope > section[id] > h2' : 'h2[id], h3[id]');
+  if (!headings.length) return;
+  const contents = document.createElement('details');
+  contents.className = 'toc';
+  contents.open = isReference;
+  const summary = document.createElement('summary');
+  summary.textContent = '目录（' + headings.length + '）';
+  contents.append(summary);
+  for (const heading of headings) {
+    const link = document.createElement('a');
+    const target = heading.closest('[id]');
+    link.href = fileHash(path, target.id);
+    link.textContent = heading.textContent;
+    contents.append(link);
+  }
+  container.before(contents);
+}
+function addReferenceSearch(content){
+  const entries = [...content.querySelectorAll(':scope > section[id], :scope > article[id]')];
+  if (!entries.length) return;
+  const filter = document.createElement('div');
+  filter.className = 'reader-filter';
+  const input = document.createElement('input');
+  input.className = 'search';
+  input.type = 'search';
+  input.placeholder = '搜索本页内容';
+  input.setAttribute('aria-label', '搜索本页内容');
+  const status = document.createElement('p');
+  status.className = 'muted';
+  status.setAttribute('role', 'status');
+  filter.append(input, status);
+  content.parentNode.prepend(filter);
+  input.addEventListener('input', () => {
+    const query = input.value.trim().toLowerCase();
+    let matches = 0;
+    for (const entry of entries) {
+      entry.hidden = Boolean(query) && !entry.textContent.toLowerCase().includes(query);
+      if (!entry.hidden) matches++;
+    }
+    status.textContent = query ? '找到 ' + matches + ' 条匹配' : '';
+  });
+}
+function scrollToDocumentAnchor(anchor){
+  const target = anchor && [...$('reader').querySelectorAll('[id]')].find(el => el.id === anchor);
+  (target || $('viewer')).scrollIntoView({block: 'start'});
+}
+function showFile(path, anchor){
+  const file = byPath.get(path);
+  selected = file;
+  $('home').hidden = $('listing').hidden = true;
+  $('viewer').hidden = false;
+  $('viewer-title').textContent = file ? file.title : '未收录的文件';
+  $('viewer-path').textContent = path;
+  const isReference = file?.kind === 'html';
+  $('original').hidden = $('download').hidden = !file || isReference;
+  $('copy').hidden = file?.text === undefined;
+  const reader = $('reader');
+  reader.replaceChildren();
+  if (!file) {
+    reader.textContent = '该路径未收录，请返回列表查找。';
+    return;
+  }
+  currentGroup = file.group;
+  navigation();
+  if (!isReference) {
+    $('original').href = file.path;
+    $('download').href = file.path;
+  }
+  if (file.body) {
+    const content = document.createElement('div');
+    if (isReference) content.className = 'reference-content';
+    content.innerHTML = file.body;
+    reader.append(content);
+    addContents(content, path, isReference);
+    if (isReference) addReferenceSearch(content);
+  } else if (imageKinds.includes(file.kind)) {
+    const img = document.createElement('img');
+    img.src = file.path;
+    img.alt = file.title;
+    reader.append(img);
+  } else if (file.kind === 'pdf') {
+    const frame = document.createElement('iframe');
+    frame.src = file.path;
+    frame.title = file.title;
+    reader.append(frame);
+  } else if (file.text !== undefined) {
+    const pre = document.createElement('pre');
+    pre.textContent = file.text;
+    reader.append(pre);
+    if (file.kind === 'json') {
+      try {pre.textContent = JSON.stringify(JSON.parse(file.text), null, 2)} catch {}
+      jsonTools(pre, reader);
+    }
+    if (file.kind === 'csv') csvTable(file.text, reader);
+  } else {
+    reader.textContent = isReference ? '此资料暂无页内内容。' : '此文件可通过上方按钮打开或下载。';
+  }
+  scrollToDocumentAnchor(anchor);
+}
+function csvTable(text,reader){const rows=[];let row=[],field='',quoted=false;for(let i=0;i<text.length;i++){const c=text[i];if(c==='"'){if(quoted&&text[i+1]==='"'){field+='"';i++}else quoted=!quoted}else if(!quoted&&(c===','||c==='\n')){row.push(field.replace(/\r$/,''));field='';if(c==='\n'){rows.push(row);row=[]}}else field+=c}if(field||row.length){row.push(field);rows.push(row)}const table=document.createElement('table');rows.slice(0,101).forEach((r,i)=>{const tr=table.insertRow();r.forEach(v=>{const cell=document.createElement(i?'td':'th');cell.textContent=v;tr.append(cell)})});const note=document.createElement('p');note.textContent='CSV 表格预览 · 最多显示前 100 行数据；完整内容见下方或下载原文件。';reader.prepend(table);reader.prepend(note)}
+function jsonTools(pre,reader){const input=document.createElement('input');input.type='search';input.id='file-search';input.placeholder='查找 JSON 字段或数值';input.setAttribute('aria-label','查找 JSON 字段或数值');const status=document.createElement('p');input.oninput=()=>{const q=input.value.toLowerCase();const lines=pre.textContent.split('\n');status.textContent=q?lines.filter(line=>line.toLowerCase().includes(q)).length+' 行匹配':'';pre.replaceChildren();lines.forEach(line=>{const span=document.createElement('span');span.textContent=line+'\n';if(q&&line.toLowerCase().includes(q)){span.style.background='#75551c';span.dataset.match='true'}pre.append(span)});const match=pre.querySelector('[data-match]');if(match)pre.scrollTop=match.offsetTop-pre.offsetTop};reader.prepend(status);reader.prepend(input)}
+$('reader').addEventListener('click', event => {
+  const link = event.target.closest('a[href]');
+  if (!link || !selected || event.defaultPrevented || event.button !== 0 ||
+      event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+  const href = link.getAttribute('href');
+  if (href.startsWith('#')) {
+    const anchor = decodeURIComponent(href.slice(1));
+    if ([...$('reader').querySelectorAll('[id]')].some(el => el.id === anchor)) {
+      event.preventDefault();
+      routeFile(selected.path, anchor);
+    }
+    return;
+  }
+  const [path, anchor] = href.split('#');
+  if (byPath.has(path)) {
+    event.preventDefault();
+    routeFile(path, anchor ? decodeURIComponent(anchor) : '');
+  }
+});
+function route(){const params=new URLSearchParams(location.hash.slice(1));if(params.has('file'))showFile(params.get('file'),params.get('anchor'));else{currentGroup=groups.includes(params.get('group'))?params.get('group'):'项目概览';page=0;listing()}}
+$('search').oninput=()=>{page=0;listing()};$('type').onchange=()=>{page=0;listing()};$('prev').onclick=()=>{page--;listing();$('listing').scrollIntoView()};$('next').onclick=()=>{page++;listing();$('listing').scrollIntoView()};$('back').onclick=()=>{routeGroup(currentGroup)};$('print').onclick=()=>window.print();$('copy').onclick=async()=>{try{await navigator.clipboard.writeText(selected.text);$('copy').textContent='已复制'}catch{const text=document.createElement('textarea');text.value=selected.text;$('reader').prepend(text);text.select();$('copy').textContent='请手动复制选中内容'}setTimeout(()=>{$('copy').textContent='复制内容'},1800)};window.addEventListener('hashchange',route);route();
+</script>
+</body></html>

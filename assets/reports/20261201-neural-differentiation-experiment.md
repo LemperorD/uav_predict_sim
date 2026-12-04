@@ -140,8 +140,8 @@ LSTM在同分布角加速度误差增量上低于EKF，但其幅值比仅.427；
 
 - 全部Python测试39项通过，新增7项覆盖精确多项式导数、四元数符号、两种网络梯度/权重重载/因果性、缺测重置、生成标签缩步收敛/力对齐、清单哈希篡改检测、CSV不读取truth列。
 - 流式/批量推理一致性通过。离线HTML已检查无外部渲染资源，并在浏览器预览版式、目录和搜索。
-- [模块使用说明、API与导数导出命令](../../learning/DIFFERENTIATION_README.md)。
-- [所有预测器的离线HTML手册](../docs/predictors.html)。
+- [模块使用说明、API与导数导出命令](../../src/predictor/learning/DIFFERENTIATION_README.md)。
+- [预测器原理与 API](../../index.html#file=assets%2Fdocs%2Fpredictors.html)。
 - [全部指标、训练过程、逐飞行结果、数据/代码/权重哈希](20261201-neural-differentiation-results.json)。
 - 正式数据：`outputs/neural_derivative_data_20261201/`；已核验模型/逐帧结果：`outputs/neural_derivative_verified_20261201/`。
 - 正式评分复用了同一批已训练权重以补充验证选窗基线；严格核对训练/验证来源和配置，没有用测试结果更改网络或挑选种子。

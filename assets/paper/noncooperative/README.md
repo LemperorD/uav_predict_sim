@@ -1,6 +1,6 @@
 # 非合作目标分类阅读目录
 
-[统一HTML题录](../READING_LIST.html) · [完整题录](../READING_LIST.md)
+[门户题录](../../../index.html#file=assets%2Fpaper%2FREADING_LIST.html) · [完整题录](../READING_LIST.md)
 
 每个子目录含README和Windows可双击的.url网络快捷方式；快捷方式不是离线PDF。原有PDF保持原位置。
 

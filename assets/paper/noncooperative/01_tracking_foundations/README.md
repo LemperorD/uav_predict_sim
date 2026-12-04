@@ -1,6 +1,6 @@
 # 经典机动目标：随机运动模型与多模型估计
 
-[返回统一题录](../../READING_LIST.html)
+[返回门户题录](../../../../index.html#file=assets%2Fpaper%2FREADING_LIST.html)
 
 ## Singer1970 — Estimating Optimal Tracking Filter Performance for Manned Maneuvering Targets
 
@@ -16,7 +16,7 @@ Singer, Robert A.；1970；IEEE Transactions on Aerospace and Electronic Systems
 
 **边界**：跟踪滤波基础文献；不能把稳态滤波精度当作任意长时域预测精度。
 
-[在统一题录中阅读](../../READING_LIST.html#Singer1970) · [原始来源](https://ieeexplore.ieee.org/abstract/document/4103555/authors)
+[在统一题录中阅读](../../../../index.html#file=assets%2Fpaper%2FREADING_LIST.html&anchor=Singer1970) · [原始来源](https://ieeexplore.ieee.org/abstract/document/4103555/authors)
 
 ## Blom1988 — The Interacting Multiple Model Algorithm for Systems with Markovian Switching Coefficients
 
@@ -32,7 +32,7 @@ Blom, Henk A. P.; Bar-Shalom, Yaakov；1988；IEEE Transactions on Automatic Con
 
 **边界**：原文入口受限；只用于IMM出处和总体定位，不展开未核实实现细节。
 
-[在统一题录中阅读](../../READING_LIST.html#Blom1988) · [原始来源](https://doi.org/10.1109/9.1299)
+[在统一题录中阅读](../../../../index.html#file=assets%2Fpaper%2FREADING_LIST.html&anchor=Blom1988) · [原始来源](https://doi.org/10.1109/9.1299)
 
 ## Li2003Models — Survey of Maneuvering Target Tracking. Part I: Dynamic Models
 
@@ -48,7 +48,7 @@ Li, X. Rong; Jilkov, Vesselin P.；2003；IEEE Transactions on Aerospace and Ele
 
 **边界**：本次正文入口受限；不据题录宣称某个模型在本文数据上最优。
 
-[在统一题录中阅读](../../READING_LIST.html#Li2003Models) · [原始来源](https://doi.org/10.1109/TAES.2003.1261132)
+[在统一题录中阅读](../../../../index.html#file=assets%2Fpaper%2FREADING_LIST.html&anchor=Li2003Models) · [原始来源](https://doi.org/10.1109/TAES.2003.1261132)
 
 ## Li2005Multiple — Survey of Maneuvering Target Tracking. Part V: Multiple-Model Methods
 
@@ -64,4 +64,4 @@ Li, X. Rong; Jilkov, Vesselin P.；2005；IEEE Transactions on Aerospace and Ele
 
 **边界**：综述中的模型协作不是目标主动共享信息的“合作”。
 
-[在统一题录中阅读](../../READING_LIST.html#Li2005Multiple) · [原始来源](https://ieeexplore.ieee.org/abstract/document/1561886)
+[在统一题录中阅读](../../../../index.html#file=assets%2Fpaper%2FREADING_LIST.html&anchor=Li2005Multiple) · [原始来源](https://ieeexplore.ieee.org/abstract/document/1561886)

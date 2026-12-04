@@ -1,6 +1,6 @@
 # 原13篇核心文献与本周阅读计划
 
-2026-12-03新增跨对象文献见[完整分类题录](../paper/READING_LIST.html)和[详细调研](noncooperative_target_review_20261203.md)。本文件保留原13篇入门安排，不代表当前题录总量。
+2026-12-03新增跨对象文献见[完整分类题录](../../index.html#file=assets%2Fpaper%2FREADING_LIST.html)和[详细调研](noncooperative_target_review_20261203.md)。本文件保留原13篇入门安排，不代表当前题录总量。
 
 时间：2026年12月2日（周三）至12月6日（周日）。目标是读完核心文献，能回答“已有方法使用了什么信息、怎样获得导数状态、物理模型作用在哪里、与本文差别是什么”。不是要求读完每篇的所有推导。配套：[中文正文](related_work.md)、[英文正文](related_work_en.md)、[引用库](related_work.bib)、[现有工作梳理](research_inventory_20261202.md)、[baseline协议](baseline_protocol.md)。
 

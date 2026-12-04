@@ -1,6 +1,6 @@
 # 拦截相关文献：目标未来轨迹与概率预测
 
-[返回统一题录](../../READING_LIST.html)
+[返回门户题录](../../../../index.html#file=assets%2Fpaper%2FREADING_LIST.html)
 
 ## Satir2021 — Nonlinear Model Based Guidance with Deep Learning Based Target Trajectory Prediction Against Aerial Agile Attack Patterns
 
@@ -16,7 +16,7 @@ Satir, A. Sadik; Demir, Umut; Sever, Gulay Goktas; Ure, N. Kemal；2021；Americ
 
 **边界**：主要下游指标包含脱靶量；不与本文ADE/FDE直接混合。
 
-[在统一题录中阅读](../../READING_LIST.html#Satir2021) · [原始来源](https://arxiv.org/abs/2104.02491)
+[在统一题录中阅读](../../../../index.html#file=assets%2Fpaper%2FREADING_LIST.html&anchor=Satir2021) · [原始来源](https://arxiv.org/abs/2104.02491)
 
 ## Schneider2024 — Trajectory Prediction for Missile Targets: A Probabilistic Approach Using Machine Learning
 
@@ -32,7 +32,7 @@ Schneider, Marc; Loureiro, Renato; Cunis, Torbjørn; Fichter, Walter；2024；Pr
 
 **边界**：包含随机、确定性和弹道目标的模拟概念验证；不是只给位置即可适用的保证。
 
-[在统一题录中阅读](../../READING_LIST.html#Schneider2024) · [原始来源](https://eurognc.ceas.org/archive/EuroGNC2024/html/CEAS-GNC-2024-103.html)
+[在统一题录中阅读](../../../../index.html#file=assets%2Fpaper%2FREADING_LIST.html&anchor=Schneider2024) · [原始来源](https://eurognc.ceas.org/archive/EuroGNC2024/html/CEAS-GNC-2024-103.html)
 
 ## Schneider2025 — Virtual Target Trajectory Prediction for Stochastic Targets
 
@@ -48,4 +48,4 @@ Schneider, Marc; Loureiro, Renato; Cunis, Torbjørn; Fichter, Walter；2025；Jo
 
 **边界**：与2024会议工作是相关研究线，不能当作两个完全独立的技术家族。
 
-[在统一题录中阅读](../../READING_LIST.html#Schneider2025) · [原始来源](https://arxiv.org/html/2504.01851v2)
+[在统一题录中阅读](../../../../index.html#file=assets%2Fpaper%2FREADING_LIST.html&anchor=Schneider2025) · [原始来源](https://arxiv.org/html/2504.01851v2)

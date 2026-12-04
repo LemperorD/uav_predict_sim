@@ -1,6 +1,6 @@
 # 固定翼及混合空中目标：非合作预测与不确定性
 
-[返回统一题录](../../READING_LIST.html)
+[返回门户题录](../../../../index.html#file=assets%2Fpaper%2FREADING_LIST.html)
 
 ## Kang2017 — Sense and Avoid Based on Visual Pose Estimation for Small UAS
 
@@ -16,7 +16,7 @@ Kang, Changkoo; Davis, Jason; Woolsey, Craig A.; Choi, Seongim；2017；IEEE/RSJ
 
 **边界**：从旧补充文献提升为分类阅读项；本次原文入口受限，沿用此前核对记录。
 
-[在统一题录中阅读](../../READING_LIST.html#Kang2017) · [原始来源](https://par.nsf.gov/servlets/purl/10051493)
+[在统一题录中阅读](../../../../index.html#file=assets%2Fpaper%2FREADING_LIST.html&anchor=Kang2017) · [原始来源](https://par.nsf.gov/servlets/purl/10051493)
 
 ## Badve2021 — Robust Online Trajectory Prediction for Non-cooperative Small Unmanned Aerial Systems
 
@@ -32,7 +32,7 @@ Badve, Prathamesh M.；2021；Virginia Tech, Master of Science thesis。
 
 **边界**：学位论文不是期刊；正文封面日期为2021-12-14，文件名2022不可当作论文年份。
 
-[在统一题录中阅读](../../READING_LIST.html#Badve2021) · [原始来源](https://vtechworks.lib.vt.edu/bitstream/handle/10919/107851/Badve_P_T_2022.pdf?sequence=1)
+[在统一题录中阅读](../../../../index.html#file=assets%2Fpaper%2FREADING_LIST.html&anchor=Badve2021) · [原始来源](https://vtechworks.lib.vt.edu/bitstream/handle/10919/107851/Badve_P_T_2022.pdf?sequence=1)
 
 ## Lee2026PRISM — PRISM: Probabilistic Trajectory Prediction of Non-Cooperative Aerial Objects for Risk-Aware Path Planning in Urban Air Mobility Operations
 
@@ -48,4 +48,4 @@ Lee, Hyeon Jun; Shin, Jun Yong; Gwak, In Yong; Lee, Youngjae; Lee, Jae-Woo；202
 
 **边界**：仅二维水平面仿真；类别含飞机、鸟和漂移物，不能称已经验证完整三维实机预测。
 
-[在统一题录中阅读](../../READING_LIST.html#Lee2026PRISM) · [原始来源](https://www.mdpi.com/2226-4310/13/10/931)
+[在统一题录中阅读](../../../../index.html#file=assets%2Fpaper%2FREADING_LIST.html&anchor=Lee2026PRISM) · [原始来源](https://www.mdpi.com/2226-4310/13/10/931)

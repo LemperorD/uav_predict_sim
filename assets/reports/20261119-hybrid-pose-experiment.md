@@ -27,7 +27,7 @@
 
 ## 正式协议
 
-- 代码：`learning/uav_hybrid/`；命令与推导：[使用说明](../../learning/HYBRID_README.md)。
+- 代码：`learning/uav_hybrid/`；命令与推导：[使用说明](../../src/predictor/learning/HYBRID_README.md)。
 - 数据：24/8/8/8条独立 train/val/test/ood 飞行，每条30秒、301点；轨迹参数独立随机。
 - 噪声：位置每轴0.15m，姿态局部旋转向量每轴0.05rad，与现有仿真默认值一致。
 - 偏航：与 `kinematic_source.cpp` 一致，`atan2(vy,vx)`；姿态由 `fake_drone` 相同公式构造。

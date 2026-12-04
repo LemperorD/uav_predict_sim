@@ -1,6 +1,6 @@
 # 我要看的论文题录：34篇、10类
 
-**Windows请先打开根目录`START_HERE.html`，或本目录[READING_LIST.html](READING_LIST.html)。**
+**Windows请先打开根目录`index.html`，可在门户内查阅[完整题录](../../index.html#file=assets%2Fpaper%2FREADING_LIST.html)。**
 
 2026-12-03扩展：在原13篇基础上加入21条跨对象分类阅读项，其中Kang2017从原补充文献纳入核心分类；新增20个BibTeX记录。当前合计34篇，不要求一次读完。
 
@@ -36,6 +36,6 @@
 
 ## 切换Windows
 
-复制完整仓库或新版阅读ZIP，保留相对目录结构。先解压整个文件夹，再双击`START_HERE.html`；不要直接在ZIP预览中打开HTML。阅读无需Linux、ROS或Python。最优化教材和HW3属于其他学习资料，不列入本题录。
+复制完整仓库或新版阅读ZIP，保留相对目录结构。先解压整个文件夹，再双击`index.html`；不要直接在ZIP预览中打开HTML。阅读无需Linux、ROS或Python。最优化教材和HW3属于其他学习资料，不列入本题录。
 
 本次是公开研究的文献分类与概念比较，不包含武器场景实现或新的baseline实验。

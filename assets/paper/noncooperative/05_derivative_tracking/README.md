@@ -1,6 +1,6 @@
 # 通用目标：数值微分与几何状态估计
 
-[返回统一题录](../../READING_LIST.html)
+[返回门户题录](../../../../index.html#file=assets%2Fpaper%2FREADING_LIST.html)
 
 ## Verma2025 — Target Tracking Using the Invariant Extended Kalman Filter with Numerical Differentiation for Estimating Curvature and Torsion
 
@@ -16,4 +16,4 @@ Verma, Shashank; Bernstein, Dennis S.；2025；American Control Conference / aut
 
 **边界**：是“数值微分+状态估计”的直接先例，但主要评价跟踪，不能自动当作未来轨迹预测结论。
 
-[在统一题录中阅读](../../READING_LIST.html#Verma2025) · [原始来源](https://arxiv.org/abs/2501.04262)
+[在统一题录中阅读](../../../../index.html#file=assets%2Fpaper%2FREADING_LIST.html&anchor=Verma2025) · [原始来源](https://arxiv.org/abs/2501.04262)

@@ -4,7 +4,7 @@
 
 用过去位姿窗口估计**当前**速度、加速度、机体系角速度、角加速度。模块是差分前端，可替换噪声很大的直接差分；未来控制变化仍需单独建模。
 
-[完整实验与限制](../../../assets/reports/20261201-neural-differentiation-experiment.md)；[单文件离线预测器手册](../../../assets/docs/predictors.html)。
+[完整实验与限制](../../../assets/reports/20261201-neural-differentiation-experiment.md)；[预测器原理与 API](../../../index.html#file=assets%2Fdocs%2Fpredictors.html)。
 
 ## 方法
 
