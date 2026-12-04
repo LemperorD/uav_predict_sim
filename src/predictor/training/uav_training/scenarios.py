@@ -4,10 +4,10 @@ Not a rotor/motor simulator: a lagged, rate-limited attitude controller tracks
 specific force. Integrate SO(3) and p/v at 100 Hz, observe at 50 Hz.
 """
 import hashlib
+import json
 from pathlib import Path
 import numpy as np
-from uav_dynamics.geometry import exp, log
-from uav_hybrid.experiment import matrix_quaternion
+from .geometry import exp, log, quaternion
 
 FAMILIES = ('multisine', 'chirp', 'stop_go', 'slalom', 'helix',
             'switchback', 'climb_dive', 'mixed')
@@ -81,8 +81,7 @@ def simulate(seed, family, duration=16., shifted=False):
             'body_rate':np.asarray(rates), 'specific_thrust':np.asarray(thrusts)}, meta
 
 
-def generate_complex(root, duration=16., counts=None, seed=20261203):
-    from .experiment import sha, write_json
+def generate(root, duration=16., counts=None, seed=42):
     counts = counts or {'train':24,'val':8,'test':24,'ood':24}
     if set(counts) != {'train','val','test','ood'} or any(n<1 for n in counts.values()):
         raise ValueError('Require positive train/val/test/ood counts')
@@ -103,9 +102,9 @@ def generate_complex(root, duration=16., counts=None, seed=20261203):
             for ns in manifest['noise_seeds'][split]:
                 rng=np.random.default_rng(trajectory_seed*10+ns)
                 noisy=data['rotation']@np.stack([exp(x) for x in rng.normal(0,.05,(len(data['t']),3))])
-                pose=np.column_stack((data['truth']+rng.normal(0,.15,data['truth'].shape),matrix_quaternion(noisy)))
+                pose=np.column_stack((data['truth']+rng.normal(0,.15,data['truth'].shape),np.stack([quaternion(r) for r in noisy])))
                 path=root/split/f'{ident}_n{ns}.npz'
                 np.savez_compressed(path,**data,pose=pose)
                 manifest['flights'][path.stem]=dict(meta,split=split,trajectory_id=ident,
-                    trajectory_seed=trajectory_seed,noise_seed=ns,truth_sha256=truth_hash,sha256=sha(path))
-    write_json(root/'manifest.json',manifest)
+                    trajectory_seed=trajectory_seed,noise_seed=ns,truth_sha256=truth_hash,sha256=hashlib.sha256(path.read_bytes()).hexdigest())
+    (root / 'manifest.json').write_text(json.dumps(manifest, indent=2) + '\n')
