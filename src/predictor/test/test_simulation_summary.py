@@ -22,7 +22,7 @@ class SummaryTest(unittest.TestCase):
             samples = path/'samples.csv'
             keys = ['t'] + [f'{kind}_{axis}' for kind in ('truth', 'measurement', 'estimate')
                             for axis in 'xyz']
-            keys += ['std_x', 'std_y', 'std_z', 'p_cv', 'p_ca', 'position_error',
+            keys += ['std_x', 'std_y', 'std_z', 'position_error',
                      'horizon_error', 'velocity_error', 'position_nees']
             with samples.open('w') as stream:
                 writer = csv.DictWriter(stream, fieldnames=keys)

@@ -68,9 +68,9 @@ int main(int argc, char **argv)
   {
     if (argc < 3)
       throw std::runtime_error(
-          "usage: prediction_plot samples.csv output.png [--profile imm|pose_kf|kf] "
+          "usage: prediction_plot samples.csv output.png [--profile cv|ca|pose_kf|dynamics|limm|gru|gpr|dynamics_gp] "
           "[--label name] [--baseline name samples.csv]...");
-    std::string                                      profile = "imm", label = "current";
+    std::string                                      profile = "pose_kf", label = "current";
     std::vector<std::pair<std::string, std::string>> baselines;
     for (int i = 3; i < argc; ++i)
     {
@@ -87,8 +87,8 @@ int main(int argc, char **argv)
       else
         throw std::runtime_error("invalid plot option: " + option);
     }
-    if (profile != "imm" && profile != "pose_kf" && profile != "kf" && profile != "limm" && profile != "hybrid" &&
-        profile != "gru" && profile != "gru_position" && profile != "learned_ca")
+    if (profile != "cv" && profile != "ca" && profile != "pose_kf" && profile != "dynamics" &&
+        profile != "limm" && profile != "gru" && profile != "gpr" && profile != "dynamics_gp")
       throw std::runtime_error("unknown plot profile: " + profile);
     std::vector<Run> runs;
     runs.emplace_back(argv[1], label);
@@ -137,32 +137,10 @@ int main(int argc, char **argv)
     plt::legend();
     plt::grid(true);
     plt::subplot(2, 2, 4);
-    if (runs.size() > 1 || profile != "imm")
-    {
-      plt::title("Velocity estimation error");
-      for (const auto &r : runs) plt::named_plot(r.label, r.get("t"), r.get("velocity_error"));
-      plt::ylabel("error (m/s)");
-      plt::legend();
-    }
-    else
-    {
-      plt::title("Model probabilities (optional diagnostics)");
-      bool available = false;
-      for (const auto &name : run.names)
-        if (name.rfind("p_", 0) == 0)
-        {
-          const auto &values = run.get(name);
-          bool        finite = false;
-          for (double value : values) finite = finite || std::isfinite(value);
-          if (finite)
-          {
-            plt::named_plot(name.substr(2), t, values);
-            available = true;
-          }
-        }
-      plt::ylim(0, 1);
-      if (available) plt::legend();
-    }
+    plt::title("Velocity estimation error");
+    for (const auto &r : runs) plt::named_plot(r.label, r.get("t"), r.get("velocity_error"));
+    plt::ylabel("error (m/s)");
+    plt::legend();
     plt::xlabel("time (s)");
     plt::grid(true);
     plt::tight_layout();

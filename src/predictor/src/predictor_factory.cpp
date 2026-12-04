@@ -1,4 +1,5 @@
 #include "predictor/factory.hpp"
+#include "predictor/gaussian_predictor.hpp"
 #include "predictor/kinematic_predictor.hpp"
 
 namespace predictor
@@ -17,12 +18,12 @@ namespace predictor
       if (algorithm == "pose_kf") return std::make_unique<PoseKF>(pose_settings);
       return std::make_unique<DynamicsPredictor>(dynamics);
     }
-    if (algorithm == "limm" || algorithm == "hybrid" || algorithm == "gru" ||
-        algorithm == "gru_position" || algorithm == "learned_ca")
-    {
-      if (algorithm != "limm" && !use_attitude)
-        throw std::invalid_argument("Pose learning requires use_attitude: true");
+    if (algorithm == "limm" || algorithm == "gru")
       return std::make_unique<LearnedPredictor>(algorithm, learning);
+    if (algorithm == "gpr" || algorithm == "dynamics_gp")
+    {
+      if (!use_attitude) throw std::invalid_argument(algorithm + " requires pose observations");
+      return std::make_unique<GaussianPredictor>(learning.checkpoint, algorithm == "dynamics_gp", dynamics);
     }
     throw std::invalid_argument("Unknown prediction_algorithm: " + algorithm);
   }

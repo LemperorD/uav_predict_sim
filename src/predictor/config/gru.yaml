@@ -1,53 +1,42 @@
-# Learning weights must exist; paths resolve relative to this config.
 /**:
   ros__parameters:
-    output_dir: ../../../outputs/gru_simulation
-    input_csv: ''
+    # Relative file paths resolve from this YAML's directory. Use a new output_dir for each run.
+    output_dir: ../../../outputs/gru_demo
+    input_csv: ""  # optional: t,px,py,pz,vx,vy,vz,ax,ay,az; seconds, SI, world frame
     duration: 30.0
     sample_rate: 50.0
-    trajectory: figure8
-    trajectory_origin:
-    - 0.0
-    - 0.0
-    - 2.0
-    trajectory_acceleration:
-    - 0.2
-    - 0.0
-    - 0.0
-    trajectory_amplitude:
-    - 4.0
-    - 3.0
-    - 0.6
-    trajectory_frequency:
-    - 0.35
-    - 0.7
-    - 0.5
-    trajectory_phase:
-    - 0.0
-    - 0.0
-    - 0.0
+    trajectory: figure8  # hover | straight | acceleration | circle | helix | figure8 | sinusoid
+    # World frame, SI units. input_csv overrides the built-in trajectory.
+    trajectory_origin: [0.0, 0.0, 2.0]  # start for linear motion; center for periodic motion
+    # Optional trajectory_velocity: [1.0, 0.4, 0.0]; acceleration defaults to [0.0, 0.2, 0.0]
+    trajectory_acceleration: [0.2, 0.0, 0.0]
+    trajectory_amplitude: [4.0, 3.0, 0.6]
+    trajectory_frequency: [0.35, 0.7, 0.5]  # rad/s; figure8 uses y = 2 * x frequency
+    trajectory_phase: [0.0, 0.0, 0.0]  # rad
     trajectory_radius: 4.0
-    trajectory_angular_speed: 0.35
-    trajectory_circle_phase: 0.0
-    trajectory_vertical_speed: 0.2
+    trajectory_angular_speed: 0.35  # rad/s, negative reverses direction
+    trajectory_circle_phase: 0.0  # rad
+    trajectory_vertical_speed: 0.2  # m/s, helix only
     inject_noise: true
     noise_seed: 42
     position_noise_std: 0.15
-    velocity_noise_std: 0.1
+    velocity_noise_std: 0.10
     use_attitude: true
-    attitude_noise_std: 0.05
+    attitude_noise_std: 0.05  # local rotation, rad
     prediction_algorithm: gru
-    pose_kf_process_variance: 0.01
-    pose_kf_measurement_variance: 0.1
+    model_file: ../../../outputs/models/gru.pt
+    dynamics_warmup: 3.0
+    pose_kf_process_variance: 0.01  # sigma_q, variance per update (paper convention)
+    pose_kf_measurement_variance: 0.1  # sigma_r, not standard deviation
     pose_kf_gravity: 9.81
-    pose_kf_world_up_sign: 1.0
+    pose_kf_world_up_sign: 1.0  # ROS ENU +1; paper down-positive -1
     offline_plot: true
     plot_label: gru
-    baseline_samples: []
-    baseline_labels: []
+    baseline_samples: []  # paths relative to this YAML, or absolute paths
+    baseline_labels: []  # one unique label for each baseline_samples entry
     comparison_metrics_file: comparison_metrics.json
     prediction_step: 0.1
-    prediction_steps: 10
+    prediction_steps: 20
     max_time_gap: 1.0
     odometry_topic: /prediction_demo/odometry
     command_topic: /prediction_demo/command
@@ -65,9 +54,9 @@
     video_file: simulation.mp4
     plot_file: summary.png
     metrics_file: metrics.json
+    # 主题、相机、网格和曲线样式见同目录 visualization.yaml。
+    # 初始窗口尺寸（运行中可拖动缩放）；录像固定为此尺寸，奇数自动补齐为偶数。
     window_width: 1280
     window_height: 800
     video_fps: 15
     ffmpeg_path: /usr/bin/ffmpeg
-    learning_python: ../../../.venv-limm/bin/python
-    learning_checkpoint: ../../../outputs/hybrid_pose_run_20261119/GRU_11.pt

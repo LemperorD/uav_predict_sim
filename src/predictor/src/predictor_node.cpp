@@ -13,6 +13,7 @@
 
 #include "core/diagnostics.hpp"
 #include "predictor/factory.hpp"
+#include "predictor/gaussian_predictor.hpp"
 
 class PredictionNode : public rclcpp::Node
 {
@@ -44,9 +45,7 @@ class PredictionNode : public rclcpp::Node
     pose_settings.world_up_sign        = declare_parameter("pose_kf_world_up_sign", 1.0);
     dynamics.gravity = pose_settings.gravity;
     predictor::LearningSettings learning;
-    learning.python = declare_parameter<std::string>("learning_python", "");
-    learning.worker = declare_parameter<std::string>("learning_worker", "");
-    learning.checkpoint = declare_parameter<std::string>("learning_checkpoint", "");
+    learning.checkpoint = declare_parameter<std::string>("model_file", "");
 
     noise_ = declare_parameter("inject_noise", true);
     rng_.seed(declare_parameter("noise_seed", 42));
@@ -97,7 +96,7 @@ class PredictionNode : public rclcpp::Node
     samples_ << std::setprecision(12);
     predictions_ << std::setprecision(12);
     samples_ << "t,truth_x,truth_y,truth_z,measurement_x,measurement_y,measurement_"
-                "z,estimate_x,estimate_y,estimate_z,std_x,std_y,std_z,reserved_13,reserved_14,"
+                "z,estimate_x,estimate_y,estimate_z,std_x,std_y,std_z,"
                 "position_error,horizon_error,velocity_error,position_nees";
     samples_ << ",truth_vx,truth_vy,truth_vz,measurement_vx,measurement_vy,measurement_vz,"
                 "estimate_vx,estimate_vy,estimate_vz,measurement_qw,measurement_qx,measurement_qy,"
@@ -107,6 +106,7 @@ class PredictionNode : public rclcpp::Node
 
     estimate_pub_ = create_publisher<nav_msgs::msg::Odometry>("estimate", 10);
     path_pub_     = create_publisher<nav_msgs::msg::Path>("prediction", 10);
+    covariance_pub_ = create_publisher<std_msgs::msg::Float64MultiArray>("prediction_covariance", 10);
     measurement_pub_ = create_publisher<nav_msgs::msg::Odometry>("measurement_position", 50);
     pose_measurement_pub_ = create_publisher<nav_msgs::msg::Odometry>("measurement_pose", 50);
     metrics_pub_ = create_publisher<std_msgs::msg::Float64MultiArray>("metrics", 10);
@@ -266,7 +266,18 @@ class PredictionNode : public rclcpp::Node
     }
 
     const bool ready = filter_->ready();
-    const auto future = ready ? filter_->predict(step_, count_) : predictor::PositionTrajectory{};
+    predictor::PositionTrajectory future;
+    std::vector<predictor::GaussianPose> gaussian;
+    if (ready)
+    {
+      if (const auto *gp = dynamic_cast<const predictor::GaussianPredictor *>(filter_.get()))
+      {
+        gaussian = gp->predictPoses(step_, count_);
+        for (const auto &point : gaussian) future.push_back(point.position);
+      }
+      else
+        future = filter_->predict(step_, count_);
+    }
     if (ready && (future.size() != static_cast<size_t>(count_) ||
         !std::all_of(future.begin(), future.end(), [](const auto &p) { return p.allFinite(); })))
     {
@@ -283,6 +294,8 @@ class PredictionNode : public rclcpp::Node
     {
       forecast_std = diagnostic.forecast_endpoint_covariance->diagonal().cwiseMax(0).cwiseSqrt();
     }
+    if (!gaussian.empty())
+      forecast_std = gaussian.back().covariance.diagonal().head<3>().cwiseMax(0).cwiseSqrt();
     if (ready) pending_.push_back({t, t + step_ * count_, future.back(), forecast_std});
 
     // Estimated state is optional diagnostics, independent of the position-only prediction output.
@@ -331,11 +344,34 @@ class PredictionNode : public rclcpp::Node
       p.pose.position.x = future[i].x();
       p.pose.position.y = future[i].y();
       p.pose.position.z = future[i].z();
-      // Path requires PoseStamped; identity is a neutral placeholder, not predicted attitude.
-      p.pose.orientation.w = 1.0;
+      const Eigen::Quaterniond rotation = gaussian.empty() ? Eigen::Quaterniond::Identity()
+                                                          : gaussian[i].orientation;
+      p.pose.orientation.w = rotation.w();
+      p.pose.orientation.x = rotation.x();
+      p.pose.orientation.y = rotation.y();
+      p.pose.orientation.z = rotation.z();
       path.poses.push_back(p);
     }
     if (ready) path_pub_->publish(path);
+    if (!gaussian.empty())
+    {
+      std_msgs::msg::Float64MultiArray covariance;
+      // [target ROS time, row-major 6x6 pose covariance] for every path point.
+      covariance.layout.dim.resize(2);
+      covariance.layout.dim[0].label = "forecast_point";
+      covariance.layout.dim[0].size = gaussian.size();
+      covariance.layout.dim[0].stride = gaussian.size() * 37;
+      covariance.layout.dim[1].label = "time_and_covariance";
+      covariance.layout.dim[1].size = covariance.layout.dim[1].stride = 37;
+      for (std::size_t i = 0; i < gaussian.size(); ++i)
+      {
+        covariance.data.push_back(stamp + (i + 1) * step_);
+        for (int row = 0; row < 6; ++row)
+          for (int column = 0; column < 6; ++column)
+            covariance.data.push_back(gaussian[i].covariance(row, column));
+      }
+      covariance_pub_->publish(covariance);
+    }
 
     const Eigen::Vector3d error  = diagnostic.position - truth.head<3>();
     Eigen::Vector3d position_std = Eigen::Vector3d::Constant(predictor::Diagnostics::unavailable);
@@ -365,8 +401,6 @@ class PredictionNode : public rclcpp::Node
     {
       metrics.data.push_back(v);
     }
-    metrics.data.push_back(predictor::Diagnostics::unavailable);
-    metrics.data.push_back(predictor::Diagnostics::unavailable);
     metrics.data.push_back(error.norm());
     metrics.data.push_back(horizon_error);
     metrics.data.push_back((diagnostic.velocity - truth.tail<3>()).norm());
@@ -418,7 +452,7 @@ class PredictionNode : public rclcpp::Node
   rclcpp::Publisher<nav_msgs::msg::Odometry>::SharedPtr          measurement_pub_;
   rclcpp::Publisher<nav_msgs::msg::Odometry>::SharedPtr          pose_measurement_pub_;
   rclcpp::Publisher<nav_msgs::msg::Path>::SharedPtr              path_pub_;
-  rclcpp::Publisher<std_msgs::msg::Float64MultiArray>::SharedPtr metrics_pub_;
+  rclcpp::Publisher<std_msgs::msg::Float64MultiArray>::SharedPtr metrics_pub_, covariance_pub_;
 };
 
 int main(int argc, char **argv)

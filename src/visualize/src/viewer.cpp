@@ -83,7 +83,7 @@ int main(int argc, char **argv)
       }
       frame_times << "frame,elapsed_s,width,height\n" << std::setprecision(12);
     }
-    const auto algorithm = node->declare_parameter<std::string>("prediction_algorithm", "imm");
+    const auto algorithm = node->declare_parameter<std::string>("prediction_algorithm", "pose_kf");
     pangolin::CreateWindowAndBind("UAV trajectory prediction | " + algorithm, width, height);
     glEnable(GL_DEPTH_TEST);
     std::unique_ptr<DroneModel> drone;
@@ -121,17 +121,14 @@ int main(int argc, char **argv)
     auto &view = pangolin::CreateDisplay()
                      .SetBounds(0, 1, 0, .62)
                      .SetHandler(new pangolin::Handler3D(camera));
-    const auto model_names =
-        node->declare_parameter<std::vector<std::string>>("motion_models", {"cv", "ca"});
-    const auto profile  = node->declare_parameter<std::string>("plot_profile", "auto");
+    const auto profile = node->declare_parameter<std::string>("plot_profile", "auto");
     const auto selected = profile == "auto" ? algorithm : profile;
     std::unique_ptr<PredictorVisualization> visualization;
-    if (selected == "imm")
-      visualization = std::make_unique<ImmVisualization>(model_names);
-    else if (selected == "limm" || selected == "hybrid" || selected == "gru" || selected == "gru_position" || selected == "learned_ca")
-      visualization = std::make_unique<LearnedVisualization>();
-    else if (selected == "pose_kf" || selected == "kf")
+    if (selected == "pose_kf" || selected == "dynamics")
       visualization = std::make_unique<PoseKFVisualization>();
+    else if (selected == "cv" || selected == "ca" || selected == "limm" || selected == "gru" ||
+             selected == "gpr" || selected == "dynamics_gp")
+      visualization = std::make_unique<ForecastVisualization>();
     else
       throw std::invalid_argument("Unknown plot_profile: " + selected);
     const double velocity_max = node->declare_parameter("velocity_error_plot_max", 2.0);
@@ -172,7 +169,7 @@ int main(int argc, char **argv)
         "metrics", 100,
         [&](const std_msgs::msg::Float64MultiArray &m)
         {
-          if (m.data.size() < 19)
+          if (m.data.size() < 17)
           {
             return;
           }

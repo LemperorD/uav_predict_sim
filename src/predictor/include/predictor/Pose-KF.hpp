@@ -19,7 +19,7 @@ namespace predictor
   class PoseKF final : public Predictor, public DiagnosticsProvider
   {
    public:
-    explicit PoseKF(PoseKFSettings settings = {}, bool use_attitude = true);
+    explicit PoseKF(PoseKFSettings settings = {});
     void               update(const Observation &observation) override;
     PositionTrajectory predict(double step, int count) const override;
     void               reset() override;
@@ -31,7 +31,6 @@ namespace predictor
     void                  propagate(State &state, Covariance &covariance, double dt,
                                     const Eigen::Quaterniond &orientation) const;
     PoseKFSettings        settings_;
-    bool                  use_attitude_;
     std::optional<double> timestamp_;
     State                 state_       = State::Zero();
     Covariance            covariance_  = Covariance::Identity();

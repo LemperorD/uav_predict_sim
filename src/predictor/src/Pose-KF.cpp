@@ -2,8 +2,8 @@
 
 namespace predictor
 {
-  PoseKF::PoseKF(PoseKFSettings settings, bool use_attitude)
-      : settings_(settings), use_attitude_(use_attitude)
+  PoseKF::PoseKF(PoseKFSettings settings)
+      : settings_(settings)
   {
     if (!std::isfinite(settings.process_variance) || settings.process_variance < 0 ||
         !std::isfinite(settings.measurement_variance) || settings.measurement_variance <= 0 ||
@@ -16,10 +16,7 @@ namespace predictor
   {
     const Eigen::Vector3d axis = q * Eigen::Vector3d::UnitZ();
     const Eigen::Vector3d acceleration =
-        use_attitude_
-            ? (settings_.world_up_sign * settings_.gravity * (axis - Eigen::Vector3d::UnitZ()))
-                  .eval()
-            : Eigen::Vector3d::Zero();
+        settings_.world_up_sign * settings_.gravity * (axis - Eigen::Vector3d::UnitZ());
     // Forward Euler, as in equation (23); no half-dt-squared position term.
     x.head<3>() += dt * x.tail<3>();
     x.tail<3>() += dt * acceleration;
@@ -28,7 +25,7 @@ namespace predictor
     // The paper prints a 6x1 Gamma but a 6x6 Q. Interpret Gamma's six
     // entries as a diagonal map so Gamma Q Gamma^T is dimensionally valid.
     State gamma = State::Ones();
-    if (use_attitude_) gamma.tail<3>() += dt * settings_.world_up_sign * axis;
+    gamma.tail<3>() += dt * settings_.world_up_sign * axis;
     p = (f * p * f.transpose()).eval();
     p.diagonal() += settings_.process_variance * gamma.array().square().matrix();
     p = (0.5 * (p + p.transpose())).eval();
@@ -40,11 +37,10 @@ namespace predictor
     o.validate();
     if (timestamp_ && (o.timestamp <= *timestamp_ || !std::isfinite(o.timestamp - *timestamp_)))
       throw std::invalid_argument("Observation timestamps must be strictly increasing and finite");
-    if (use_attitude_ && (!o.orientation || !o.orientation->coeffs().allFinite() ||
-                          !std::isfinite(o.orientation->norm()) || o.orientation->norm() < 1e-12))
+    if (!o.orientation || !o.orientation->coeffs().allFinite() ||
+                          !std::isfinite(o.orientation->norm()) || o.orientation->norm() < 1e-12)
       throw std::invalid_argument("Pose-KF requires a finite nonzero body-to-world quaternion");
-    const Eigen::Quaterniond q =
-        use_attitude_ ? o.orientation->normalized() : Eigen::Quaterniond::Identity();
+    const Eigen::Quaterniond q = o.orientation->normalized();
     State      x = state_;
     Covariance p = covariance_;
     if (!timestamp_)
@@ -107,7 +103,7 @@ namespace predictor
     if (!timestamp_) return d;
     d.position = state_.head<3>();
     d.velocity = state_.tail<3>();
-    if (use_attitude_) d.orientation = orientation_;  // observed input, not an estimated attitude
+    d.orientation = orientation_;  // observed input, not an estimated attitude
     Eigen::Matrix<double, 6, 6> pose =
         Eigen::Matrix<double, 6, 6>::Constant(Diagnostics::unavailable);
     Eigen::Matrix<double, 6, 6> twist = pose;

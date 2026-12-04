@@ -46,17 +46,13 @@ def setup(context):
                                       if not mesh_file.is_absolute() else mesh_file)
     if not isinstance(style, dict):
         raise ValueError('visualization config must contain prediction_viewer.ros__parameters')
-    for key in ('output_dir', 'input_csv', 'ffmpeg_path', 'learning_python', 'learning_checkpoint', 'learning_worker'):
+    for key in ('output_dir', 'input_csv', 'ffmpeg_path', 'model_file'):
         if params.get(key):
             p = Path(params[key]).expanduser()
-            candidate = config.parent / p if not p.is_absolute() else p
-            # Preserve venv interpreter symlink: resolving it would select system Python.
-            params[key] = str(candidate.absolute() if key == 'learning_python' else candidate.resolve())
-    if params.get('prediction_algorithm') in ('limm', 'hybrid', 'gru', 'gru_position', 'learned_ca'):
-        params.setdefault('learning_worker', str(Path(get_package_share_directory('predictor')) / 'learning' / 'worker.py'))
-        for key in ('learning_python', 'learning_worker', 'learning_checkpoint'):
-            if not params.get(key) or not Path(params[key]).is_file():
-                raise ValueError(f'{key} must point to an existing file')
+            params[key] = str((config.parent / p if not p.is_absolute() else p).resolve())
+    if params.get('prediction_algorithm') in ('limm', 'gru', 'gpr', 'dynamics_gp'):
+        if not params.get('model_file') or not Path(params['model_file']).is_file():
+            raise ValueError('model_file must point to the exported model')
     override = LaunchConfiguration('viewer').perform(context)
     if override != 'config':
         params['show_viewer'] = override == 'true'

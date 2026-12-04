@@ -1,89 +1,100 @@
 #include "predictor/learned_predictor.hpp"
-#include <sys/socket.h>
-#include <sys/wait.h>
-#include <unistd.h>
-#include <poll.h>
-#include <signal.h>
-#include <sstream>
-#include <iomanip>
-#include <cerrno>
 
-namespace predictor {
-LearnedPredictor::LearnedPredictor(const std::string &algorithm, const LearningSettings &s) : settings_(s) {
-  validateHorizon(s.step, s.count);
-  if (s.python.empty() || s.worker.empty() || s.checkpoint.empty())
-    throw std::invalid_argument("Learning requires learning_python, learning_worker and learning_checkpoint");
-  int fds[2];
-  if (socketpair(AF_UNIX, SOCK_STREAM, 0, fds)) throw std::runtime_error("socketpair failed");
-  const auto step = std::to_string(s.step), count = std::to_string(s.count);
-  pid_ = fork();
-  if (pid_ == 0) {
-    close(fds[0]);
-    dup2(fds[1], STDIN_FILENO); dup2(fds[1], STDOUT_FILENO); close(fds[1]);
-    execl(s.python.c_str(), s.python.c_str(), "-u", s.worker.c_str(), algorithm.c_str(),
-          s.checkpoint.c_str(), step.c_str(), count.c_str(), static_cast<char *>(nullptr));
-    _exit(127);
+#include <sstream>
+#ifdef UAV_PREDICTOR_TORCH
+#include <ATen/Parallel.h>
+#include <torch/script.h>
+#endif
+
+namespace predictor
+{
+  struct LearnedPredictor::Model
+  {
+#ifdef UAV_PREDICTOR_TORCH
+    torch::jit::Module module;
+#endif
+  };
+
+  LearnedPredictor::LearnedPredictor(const std::string &algorithm, const LearningSettings &settings)
+      : model_(std::make_unique<Model>()), settings_(settings)
+  {
+#ifdef UAV_PREDICTOR_TORCH
+    validateHorizon(settings.step, settings.count);
+    at::set_num_threads(1);
+    torch::jit::ExtraFilesMap metadata{{"predictor.txt", ""}};
+    model_->module = torch::jit::load(settings.checkpoint, torch::kCPU, metadata);
+    model_->module.eval();
+    std::string version, method;
+    double step;
+    int count;
+    std::istringstream header(metadata.at("predictor.txt"));
+    if (!(header >> version >> method >> history_ >> step >> count) ||
+        version != "uav-torch-v1" || method != algorithm || history_ < 2 || history_ > 10000 ||
+        !std::isfinite(step) || std::abs(step - settings.step) > 1e-7 || count != settings.count)
+      throw std::invalid_argument("TorchScript model name/history/horizon does not match settings");
+#else
+    (void)algorithm;
+    throw std::runtime_error("LIMM and GRU require building the C++ predictor with LibTorch (Torch_DIR)");
+#endif
   }
-  close(fds[1]); socket_ = fds[0];
-  if (pid_ < 0) { closeWorker(); throw std::runtime_error("fork failed"); }
-  try {
-    if (readLine() != "READY") throw std::runtime_error("Learning worker initialization failed");
-  } catch (...) { closeWorker(); throw; }
-}
-LearnedPredictor::~LearnedPredictor() { closeWorker(); }
-void LearnedPredictor::closeWorker() {
-  if (socket_ >= 0) { close(socket_); socket_ = -1; }
-  if (pid_ > 0) { kill(pid_, SIGTERM); while (waitpid(pid_, nullptr, 0) < 0 && errno == EINTR) {} pid_ = -1; }
-}
-std::string LearnedPredictor::readLine() {
-  std::string line;
-  while (line.size() < 2000000) {
-    pollfd descriptor{socket_, POLLIN, 0};
-    const int result = poll(&descriptor, 1, 30000);
-    if (result < 0 && errno == EINTR) continue;
-    if (result <= 0) throw std::runtime_error("Learning worker timed out");
-    char c;
-    if (recv(socket_, &c, 1, 0) != 1) throw std::runtime_error("Learning worker exited; inspect Python error in launch.log");
-    if (c == '\n') return line;
-    line += c;
+
+  LearnedPredictor::~LearnedPredictor() = default;
+
+  void LearnedPredictor::update(const Observation &observation)
+  {
+    observation.validate();
+    if (last_timestamp_ && observation.timestamp <= *last_timestamp_)
+      throw std::invalid_argument("Neural observations must increase in time");
+    if (!last_timestamp_ || observation.timestamp > next_sample_ + .5 * settings_.step)
+    {
+      reset();
+      next_sample_ = observation.timestamp;
+    }
+    last_timestamp_ = observation.timestamp;
+    sampled_ = observation.timestamp + 1e-7 >= next_sample_;
+    if (!sampled_) return;
+    positions_.push_back(observation.position);
+    if (positions_.size() > history_) positions_.pop_front();
+    next_sample_ += settings_.step;
   }
-  throw std::runtime_error("Learning worker response too large");
-}
-std::string LearnedPredictor::exchange(const std::string &request) {
-  size_t sent = 0;
-  while (sent < request.size()) {
-    const auto n = send(socket_, request.data()+sent, request.size()-sent, MSG_NOSIGNAL);
-    if (n < 0 && errno == EINTR) continue;
-    if (n <= 0) throw std::runtime_error("Learning worker disconnected");
-    sent += n;
+
+  bool LearnedPredictor::ready() const { return sampled_ && positions_.size() == history_; }
+
+  void LearnedPredictor::reset()
+  {
+    positions_.clear();
+    last_timestamp_.reset();
+    sampled_ = false;
   }
-  return readLine();
-}
-void LearnedPredictor::update(const Observation &o) {
-  o.validate();
-  const auto q = o.orientation.value_or(Eigen::Quaterniond::Identity());
-  std::ostringstream request;
-  request << std::setprecision(17) << o.timestamp << ' ' << o.position.transpose() << ' '
-          << q.w() << ' ' << q.x() << ' ' << q.y() << ' ' << q.z() << '\n';
-  std::istringstream response(exchange(request.str()));
-  int count = -1; response >> count;
-  if (count != 0 && count != settings_.count) throw std::runtime_error("Invalid learned trajectory length");
-  future_.clear();
-  for (int i = 0; i < count; ++i) {
-    Eigen::Vector3d p;
-    if (!(response >> p.x() >> p.y() >> p.z()) || !p.allFinite()) throw std::runtime_error("Invalid learned XYZ");
-    future_.push_back(p);
+
+  PositionTrajectory LearnedPredictor::predict(double step, int count) const
+  {
+#ifdef UAV_PREDICTOR_TORCH
+    validateHorizon(step, count);
+    if (!ready()) throw std::logic_error("Neural predictor is warming up or between sample times");
+    if (count != settings_.count || std::abs(step - settings_.step) > 1e-7)
+      throw std::invalid_argument("Prediction horizon must match the exported model");
+    const c10::InferenceMode guard;
+    auto input = torch::empty({1, static_cast<long>(history_), 3}, torch::kFloat32);
+    auto history = input.accessor<float, 3>();
+    const auto &origin = positions_.front();
+    for (std::size_t i = 0; i < history_; ++i)
+      for (int axis = 0; axis < 3; ++axis)
+        history[0][i][axis] = static_cast<float>(positions_[i][axis] - origin[axis]);
+    const auto result = model_->module.forward({input}).toTensor().contiguous();
+    if (result.dim() != 3 || result.size(0) != 1 || result.size(1) != count ||
+        result.size(2) != 3 || result.scalar_type() != torch::kFloat32 ||
+        !torch::isfinite(result).all().item<bool>())
+      throw std::runtime_error("Invalid TorchScript prediction output");
+    const auto values = result.accessor<float, 3>();
+    PositionTrajectory positions;
+    for (int i = 0; i < count; ++i)
+      positions.push_back(origin + Eigen::Vector3d(values[0][i][0], values[0][i][1], values[0][i][2]));
+    return positions;
+#else
+    (void)step;
+    (void)count;
+    throw std::logic_error("LibTorch backend is unavailable");
+#endif
   }
-}
-PositionTrajectory LearnedPredictor::predict(double step, int count) const {
-  validateHorizon(step, count);
-  if (std::abs(step-settings_.step) > 1e-9 || count != settings_.count)
-    throw std::invalid_argument("Learning horizon differs from configured horizon");
-  if (!ready()) throw std::runtime_error("Learning predictor has no new forecast (sampling/warmup)");
-  return future_;
-}
-void LearnedPredictor::reset() {
-  future_.clear();
-  if (exchange("RESET\n") != "OK") throw std::runtime_error("Learning reset failed");
-}
 }

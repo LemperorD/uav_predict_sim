@@ -37,10 +37,6 @@ def summarize(samples, forecasts, destination):
         required = ['t'] + [f'{kind}_{a}' for kind in ('truth', 'measurement') for a in 'xyz']
         if any(not math.isfinite(row[key]) for key in required) or any(math.isinf(v) for v in row.values()):
             raise RuntimeError('nonfinite observation or infinite diagnostic output')
-        probabilities = [v for k, v in row.items() if k.startswith('p_')]
-        if any(math.isfinite(v) for v in probabilities):
-            if not all(math.isfinite(v) and v >= 0 for v in probabilities) or abs(sum(probabilities)-1) > 1e-8:
-                raise RuntimeError('invalid model probabilities')
     def finite_mean(values):
         values = [v for v in values if math.isfinite(v)]
         return sum(values)/len(values) if values else None
@@ -120,15 +116,15 @@ def main():
         if code or 'process has died' in log_text or '[ERROR]' in log_text:
             raise RuntimeError(f'ROS run failed; inspect {launch_log}')
     result = summarize(samples, forecasts, metrics_file)
-    if params.get('prediction_algorithm') in ('limm', 'hybrid', 'gru', 'gru_position', 'learned_ca') and not result['scored_predictions']:
+    if params.get('prediction_algorithm') in ('limm', 'gru', 'gpr', 'dynamics_gp') and not result['scored_predictions']:
         raise RuntimeError('No learned forecasts scored: check history warmup, sampling gaps and simulation duration')
     if not args.finalize_only and result['duration_s'] < float(params['duration']) - 1.0:
         raise RuntimeError('Simulation terminated before configured duration')
     env = dict(os.environ, MPLBACKEND='Agg', PYTHONNOUSERSITE='1', MPLCONFIGDIR=str(output_path(output, params.get('matplotlib_cache_dir', '.matplotlib'))))
     if params.get('offline_plot', True):
         command = ['ros2', 'run', 'prediction_visualize', 'prediction_plot', str(samples), str(plot_file),
-                   '--profile', params.get('prediction_algorithm', 'imm'),
-                   '--label', params.get('plot_label', params.get('prediction_algorithm', 'imm'))]
+                   '--profile', params.get('prediction_algorithm', 'pose_kf'),
+                   '--label', params.get('plot_label', params.get('prediction_algorithm', 'pose_kf'))]
         baseline_files = params.get('baseline_samples', [])
         baseline_labels = params.get('baseline_labels', [])
         if len(baseline_files) != len(baseline_labels):
