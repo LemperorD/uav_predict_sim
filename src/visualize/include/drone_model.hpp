@@ -1,3 +1,6 @@
+/// @file
+/// @brief Pangolin mesh loading and OpenGL rendering of the drone model.
+
 #pragma once
 
 #include <pangolin/geometry/geometry.h>
@@ -10,10 +13,16 @@
 #include <string>
 #include <vector>
 
-// The original Ogre asset is converted offline to PLY. Only Pangolin is needed at runtime.
+/// @brief Own an OpenGL display list for the drone mesh converted from Ogre to PLY offline.
 class DroneModel
 {
  public:
+  /**
+   * @brief Load a triangular PLY mesh and compile it into the current OpenGL context.
+   * @param[in] filename Path to the mesh in body coordinates.
+   * @pre An OpenGL context is current and remains valid through the model's destruction.
+   * @throws std::runtime_error If geometry validation or display-list creation fails.
+   */
   explicit DroneModel(const std::string &filename)
   {
     const auto                   geometry = pangolin::LoadGeometry(filename);
@@ -38,6 +47,7 @@ class DroneModel
     std::vector<std::array<size_t, 3>> triangles;
     for (const auto &object : geometry.objects)
     {
+      // Pangolin readers may expose triangular indices under different attribute names.
       auto indices = object.second.attributes.find("tris");
       for (const auto *name : {"vertex_index", "vertex_indices"})
       {
@@ -84,6 +94,7 @@ class DroneModel
     {
       throw std::runtime_error("Cannot create drone display list");
     }
+    // Cache mesh commands and per-face normals once for reuse on every rendered frame.
     glNewList(list_, GL_COMPILE);
     glBegin(GL_TRIANGLES);
     for (const auto &triangle : triangles)
@@ -104,6 +115,15 @@ class DroneModel
   DroneModel(const DroneModel &)            = delete;
   DroneModel &operator=(const DroneModel &) = delete;
 
+  /**
+   * @brief Render the mesh and heading arrow at the last valid pose.
+   * @param[in] pose Body-to-world transform received from ROS.
+   * @param[in] scale Uniform scale applied to the model and body axes.
+   * @param[in] body Color of the lit mesh.
+   * @param[in] front Color of the unlit heading arrow.
+   * @param[in] show_axes Whether to draw the body XYZ axes.
+   * @param[in] axis_length Length of each axis in model coordinates before scaling.
+   */
   void draw(const DronePose &pose, double scale, const pangolin::Colour &body,
             const pangolin::Colour &front, bool show_axes, double axis_length) const
   {
@@ -111,6 +131,7 @@ class DroneModel
     {
       return;
     }
+    // Isolate the mesh lighting, colors and body transform from the surrounding scene.
     glPushAttrib(GL_ENABLE_BIT | GL_LIGHTING_BIT | GL_CURRENT_BIT | GL_LINE_BIT);
     glPushMatrix();
     glMultMatrixd(pose.transform.data());

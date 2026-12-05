@@ -13,10 +13,11 @@ SAMPLE_INTERVAL = round(STEP / INPUT_STEP)
 HISTORY_SAMPLES = (HISTORY - 1) * SAMPLE_INTERVAL + 1
 
 
-def load_splits(root, names):
+def load_splits(root, names, include_index=False):
     seen = {}
     for name in names:
         windows, positions, rotations, flights = [], [], [], []
+        sources, origins = [], []
         for path in sorted((Path(root) / name).glob("*.npz")):
             with np.load(path) as data:
                 time, pose, truth, rotation = (data[key] for key in ("t", "pose", "truth", "rotation"))
@@ -34,6 +35,12 @@ def load_splits(root, names):
                 positions.append(truth[future])
                 rotations.append(rotation[future])
                 flights.append(flight)
+                if include_index:
+                    sources.append(path.stem)
+                    origins.append(time[end])
         if not windows:
             raise ValueError(f"No complete {name} windows in {root}")
-        yield np.stack(windows), np.stack(positions), np.stack(rotations), np.asarray(flights)
+        data = np.stack(windows), np.stack(positions), np.stack(rotations), np.asarray(flights)
+        if include_index:
+            data += ({"source": np.asarray(sources), "origin_s": np.asarray(origins)},)
+        yield data

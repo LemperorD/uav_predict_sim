@@ -1,3 +1,6 @@
+/// @file
+/// @brief Pose-KF settings and public interface.
+
 #pragma once
 
 #include <Eigen/Dense>
@@ -6,19 +9,27 @@
 
 namespace predictor
 {
+  /// @brief Noise and gravity parameters for the six-state Pose-KF.
   struct PoseKFSettings
   {
-    double process_variance     = 0.01;  // paper sigma_q (variance, not stddev)
-    double measurement_variance = 0.1;   // paper sigma_r
-    double gravity              = 9.81;
-    double world_up_sign        = 1.0;  // +1: ROS ENU; -1: paper's down-positive convention
+    double process_variance     = 0.01;  ///< Process variance sigma_q from the paper.
+    double measurement_variance = 0.1;   ///< Position measurement variance sigma_r in m².
+    double gravity              = 9.81;  ///< Gravity magnitude in m/s².
+    double world_up_sign        = 1.0;   ///< +1 for ROS ENU, -1 for a down-positive world Z axis.
   };
 
-  // Six states [world position, world velocity]. Attitude is an external input;
-  // velocity/acceleration measurements are deliberately not used.
+  /**
+   * @brief Kalman filter with world position and velocity as its six state components.
+   * @details Observed attitude drives propagation and observed position corrects the estimate.
+   *          Forecasts hold the latest attitude fixed.
+   */
   class PoseKF final : public Predictor, public DiagnosticsProvider
   {
    public:
+    /**
+     * @param[in] settings Noise variances, gravity and world Z convention.
+     * @throws std::invalid_argument If a variance, gravity or the world Z sign is invalid.
+     */
     explicit PoseKF(PoseKFSettings settings = {});
     void               update(const Observation &observation) override;
     PositionTrajectory predict(double step, int count) const override;

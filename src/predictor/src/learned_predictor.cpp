@@ -1,3 +1,6 @@
+/// @file
+/// @brief Fixed-grid observation buffering and native TorchScript inference.
+
 #include "predictor/learned_predictor.hpp"
 
 #include <sstream>
@@ -21,6 +24,7 @@ namespace predictor
 #ifdef UAV_PREDICTOR_TORCH
     validateHorizon(settings.step, settings.count);
     at::set_num_threads(1);
+    // The archived metadata records the model identity and the fixed training grid.
     torch::jit::ExtraFilesMap metadata{{"predictor.txt", ""}};
     model_->module = torch::jit::load(settings.checkpoint, torch::kCPU, metadata);
     model_->module.eval();
@@ -45,12 +49,14 @@ namespace predictor
     observation.validate();
     if (last_timestamp_ && observation.timestamp <= *last_timestamp_)
       throw std::invalid_argument("Neural observations must increase in time");
+    // Start a new sampling grid if a sample is more than half an interval late.
     if (!last_timestamp_ || observation.timestamp > next_sample_ + .5 * settings_.step)
     {
       reset();
       next_sample_ = observation.timestamp;
     }
     last_timestamp_ = observation.timestamp;
+    // Only observations that reach a grid point can produce a new forecast.
     sampled_ = observation.timestamp + 1e-7 >= next_sample_;
     if (!sampled_) return;
     positions_.push_back(observation.position);
@@ -75,6 +81,7 @@ namespace predictor
     if (count != settings_.count || std::abs(step - settings_.step) > 1e-7)
       throw std::invalid_argument("Prediction horizon must match the exported model");
     const c10::InferenceMode guard;
+    // Input layout is [batch, history, xyz], relative to the oldest position in the window.
     auto input = torch::empty({1, static_cast<long>(history_), 3}, torch::kFloat32);
     auto history = input.accessor<float, 3>();
     const auto &origin = positions_.front();
@@ -86,6 +93,7 @@ namespace predictor
         result.size(2) != 3 || result.scalar_type() != torch::kFloat32 ||
         !torch::isfinite(result).all().item<bool>())
       throw std::runtime_error("Invalid TorchScript prediction output");
+    // The graph returns [batch, lead time, xyz] relative to the same origin.
     const auto values = result.accessor<float, 3>();
     PositionTrajectory positions;
     for (int i = 0; i < count; ++i)

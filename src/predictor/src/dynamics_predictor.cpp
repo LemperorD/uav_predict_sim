@@ -1,3 +1,6 @@
+/// @file
+/// @brief Rigid-body integration and pose-only error-state Kalman updates.
+
 #include "predictor/dynamics_predictor.hpp"
 
 #include <algorithm>
@@ -48,6 +51,7 @@ namespace predictor
   void DynamicsPredictor::reset()
   {
     state_ = {};
+    // Start with the hover thrust prior until observations can constrain the latent input.
     state_.specific_thrust = settings_.gravity;
     first_time_.reset();
     covariance_.setZero();
@@ -66,6 +70,7 @@ namespace predictor
 
   void DynamicsPredictor::advance(DynamicsState &state, double dt) const
   {
+    // Evaluate the thrust direction and gyroscopic coupling at the middle of the substep.
     const Eigen::Vector3d initial_alpha = state.rotational_input + coupling(state.body_rate);
     const Eigen::Vector3d middle_rate = state.body_rate + .5 * dt * initial_alpha;
     const Eigen::Matrix3d middle_rotation =
@@ -81,6 +86,7 @@ namespace predictor
 
   void DynamicsPredictor::propagateCovariance(double dt)
   {
+    // Linearize the continuous dynamics in the 16-dimensional local error state.
     Covariance derivative = Covariance::Zero();
     derivative.block<3, 3>(position_index, velocity_index).setIdentity();
     derivative.block<3, 3>(velocity_index, attitude_index) =
@@ -97,6 +103,7 @@ namespace predictor
           (skew(j.cwiseProduct(state_.body_rate)) - skew(state_.body_rate) * j.asDiagonal());
     }
 
+    // Approximate the matrix exponential to second order and discretize diffusion at the midpoint.
     const Covariance transition = Covariance::Identity() + dt * derivative
                                 + .5 * dt * dt * derivative * derivative;
     Covariance diffusion = Covariance::Zero();
@@ -129,12 +136,14 @@ namespace predictor
     const int substeps = std::max(1, static_cast<int>(std::ceil(elapsed / settings_.integration_step)));
     for (int substep = 0; substep < substeps; ++substep)
     {
+      // Linearize at the current state before advancing it over the same substep.
       propagateCovariance(elapsed / substeps);
       advance(state_, elapsed / substeps);
     }
 
     using PoseError = Eigen::Matrix<double, 6, 1>;
     using PoseCovariance = Eigen::Matrix<double, 6, 6>;
+    // Position residuals are in world XYZ. Right-local attitude residuals are in the tangent space.
     const PoseError innovation = (PoseError() << observation.position - state_.position,
                                    rotationLog(state_.rotation.transpose() * observed)).finished();
     Eigen::Matrix<double, 6, 16> observation_matrix = Eigen::Matrix<double, 6, 16>::Zero();
@@ -147,6 +156,7 @@ namespace predictor
         observation_matrix * covariance_ * observation_matrix.transpose() + noise;
     const Eigen::Matrix<double, 16, 6> gain =
         innovation_covariance.ldlt().solve(observation_matrix * covariance_).transpose();
+    // Inject additive corrections into vector states and right-multiply the attitude correction.
     const Eigen::Matrix<double, 16, 1> correction = gain * innovation;
     state_.position += correction.segment<3>(position_index);
     state_.velocity += correction.segment<3>(velocity_index);
@@ -156,6 +166,7 @@ namespace predictor
                                         0., 3. * settings_.gravity);
     state_.rotational_input += correction.segment<3>(input_index);
 
+    // Apply the Joseph covariance update, then re-express the error around the corrected attitude.
     const Covariance residual = Covariance::Identity() - gain * observation_matrix;
     covariance_ = residual * covariance_ * residual.transpose() + gain * noise * gain.transpose();
     Covariance reset_jacobian = Covariance::Identity();
@@ -182,6 +193,7 @@ namespace predictor
     validateHorizon(step, count);
     if (!ready()) throw std::logic_error("Dynamics is warming up");
     if (step * count > 60.) throw std::invalid_argument("Dynamics horizon exceeds 60 seconds");
+    // Copy the estimate for rollout, holding specific thrust fixed throughout the forecast.
     auto forecast = state_;
     if (!settings_.hold_rotational_input) forecast.rotational_input.setZero();
     const int substeps = std::max(1, static_cast<int>(std::ceil(step / settings_.integration_step)));

@@ -1,3 +1,6 @@
+/// @file
+/// @brief Live world-frame point clouds and odometry tracks in a shared scene.
+
 #include <pangolin/pangolin.h>
 
 #include <algorithm>
@@ -106,6 +109,7 @@ int main(int argc, char **argv)
                 return;
               }
             }
+            // The iterator loop assumes little-endian data with contiguous rows and no row padding.
             if (message.is_bigendian || message.point_step == 0 ||
                 message.row_step != static_cast<size_t>(message.width) * message.point_step ||
                 message.data.size() != static_cast<size_t>(message.row_step) * message.height)
@@ -119,6 +123,7 @@ int main(int argc, char **argv)
             }
             std::vector<Point> points;
             const size_t       count = static_cast<size_t>(message.width) * message.height;
+            // Sample at a fixed stride to keep large maps within the rendering point budget.
             const size_t       stride =
                 std::max(size_t{1}, (count + max_cloud_points - 1) / max_cloud_points);
             sensor_msgs::PointCloud2ConstIterator<float> x(message, "x"), y(message, "y"),

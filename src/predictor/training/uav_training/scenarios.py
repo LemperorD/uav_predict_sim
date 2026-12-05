@@ -11,6 +11,9 @@ from .geometry import exp, log, quaternion
 
 FAMILIES = ('multisine', 'chirp', 'stop_go', 'slalom', 'helix',
             'switchback', 'climb_dive', 'mixed')
+HELD_OUT = ('helix', 'switchback')
+GENERALIZATION_COUNTS = {'train': 36, 'val': 12, 'test': 24, 'ood': 24,
+                         'unseen': 24, 'noise': 24}
 
 
 def velocity_command(t, family, phase, scale):
@@ -81,30 +84,45 @@ def simulate(seed, family, duration=16., shifted=False):
             'body_rate':np.asarray(rates), 'specific_thrust':np.asarray(thrusts)}, meta
 
 
-def generate(root, duration=16., counts=None, seed=42):
-    counts = counts or {'train':24,'val':8,'test':24,'ood':24}
-    if set(counts) != {'train','val','test','ood'} or any(n<1 for n in counts.values()):
-        raise ValueError('Require positive train/val/test/ood counts')
-    root = Path(root); root.mkdir(parents=True,exist_ok=False)
-    manifest = {'generator':'complex-v1: lagged ideal attitude tracking + forward p/v/SO(3) integration',
-                'limitations':'No rotor/motor dynamics or camera/vision pipeline; synthetic pose noise.',
-                'dt':.02, 'integration_dt':.01, 'duration':duration, 'split_seed':seed,
-                'position_std':.15, 'attitude_std':.05, 'families':list(FAMILIES),
-                'counts':counts, 'noise_seeds':{'train':[0],'val':[0],'test':[0,1,2],'ood':[0,1,2]},
-                'flights':{}}
-    for sidx, (split,count) in enumerate(counts.items()):
-        (root/split).mkdir()
-        for index in range(count):
-            trajectory_seed=seed+10000*sidx+index
-            data, meta=simulate(trajectory_seed,FAMILIES[index%len(FAMILIES)],duration,split=='ood')
-            ident=f'{split}_{index:03d}'
-            truth_hash=hashlib.sha256(np.ascontiguousarray(data['truth']).tobytes()).hexdigest()
-            for ns in manifest['noise_seeds'][split]:
-                rng=np.random.default_rng(trajectory_seed*10+ns)
-                noisy=data['rotation']@np.stack([exp(x) for x in rng.normal(0,.05,(len(data['t']),3))])
-                pose=np.column_stack((data['truth']+rng.normal(0,.15,data['truth'].shape),np.stack([quaternion(r) for r in noisy])))
-                path=root/split/f'{ident}_n{ns}.npz'
-                np.savez_compressed(path,**data,pose=pose)
-                manifest['flights'][path.stem]=dict(meta,split=split,trajectory_id=ident,
-                    trajectory_seed=trajectory_seed,noise_seed=ns,truth_sha256=truth_hash,sha256=hashlib.sha256(path.read_bytes()).hexdigest())
+def generate(root, duration=16., counts=None, seed=42, generalization=False):
+    default_counts = GENERALIZATION_COUNTS if generalization else {
+        'train': 24, 'val': 8, 'test': 24, 'ood': 24}
+    counts = default_counts if counts is None else counts
+    if set(counts) != set(default_counts) or any(n < 1 for n in counts.values()):
+        raise ValueError(f'Require positive flight counts for {tuple(default_counts)}')
+    seen = tuple(family for family in FAMILIES if not generalization or family not in HELD_OUT)
+    families = {split: HELD_OUT if split == 'unseen' else seen for split in counts}
+    noise_seeds = {split: [0] if split in ('train', 'val') else [0, 1, 2] for split in counts}
+    noise = {split: (.30, .10) if split == 'noise' else (.15, .05) for split in counts}
+    root = Path(root)
+    root.mkdir(parents=True, exist_ok=False)
+    manifest = {
+        'generator': 'lagged rate-limited attitude tracking with 100 Hz p/v/SO(3) integration',
+        'limitations': 'Synthetic pose noise and idealized dynamics. No rotor or camera model.',
+        'dt': .02, 'integration_dt': .01, 'duration': duration, 'split_seed': seed,
+        'position_std': .15, 'attitude_std': .05, 'families': list(FAMILIES),
+        'counts': counts, 'families_by_split': families, 'noise_seeds': noise_seeds,
+        'observation_noise_by_split': noise, 'flights': {},
+    }
+    for split_index, split in enumerate(default_counts):
+        (root / split).mkdir()
+        position_std, attitude_std = noise[split]
+        for index in range(counts[split]):
+            trajectory_seed = seed + 10000 * split_index + index
+            allowed = families[split]
+            data, metadata = simulate(trajectory_seed, allowed[index % len(allowed)], duration, split == 'ood')
+            flight = f'{split}_{index:03d}'
+            truth_hash = hashlib.sha256(np.ascontiguousarray(data['truth']).tobytes()).hexdigest()
+            for noise_seed in noise_seeds[split]:
+                rng = np.random.default_rng(trajectory_seed * 10 + noise_seed)
+                rotation_noise = rng.normal(0, attitude_std, (len(data['t']), 3))
+                noisy = data['rotation'] @ np.stack([exp(value) for value in rotation_noise])
+                position = data['truth'] + rng.normal(0, position_std, data['truth'].shape)
+                pose = np.column_stack((position, np.stack([quaternion(r) for r in noisy])))
+                path = root / split / f'{flight}_n{noise_seed}.npz'
+                np.savez_compressed(path, **data, pose=pose)
+                manifest['flights'][path.stem] = dict(
+                    metadata, split=split, trajectory_id=flight, trajectory_seed=trajectory_seed,
+                    noise_seed=noise_seed, truth_sha256=truth_hash,
+                    sha256=hashlib.sha256(path.read_bytes()).hexdigest())
     (root / 'manifest.json').write_text(json.dumps(manifest, indent=2) + '\n')

@@ -26,3 +26,15 @@ export OPENBLAS_NUM_THREADS=1
 - **基准评测**对独立的 test 与 ood 飞行调用 C++ 执行全部八种方法，可用 `--methods` 缩小范围。统计对同一真值飞行的相关窗口等权归到该飞行，再对飞行取宏平均。
 
 生成器输出 train、val、test、ood 四个目录，每个 NPZ 对应一条飞行，包含 `t`、`pose`、`truth` 和 `rotation`。历史向模型传含噪位姿。未来真值用于监督和评分。产生的模型文件默认拒绝覆盖。
+
+## 录制、训练和泛化评测
+
+```bash
+src/predictor/training/run_experiment.sh all outputs/new_experiment
+```
+
+也可以按 `record`、`train`、`evaluate` 分阶段运行，每次使用相同输出目录。`record` 将 100 Hz 仿真轨迹和 50 Hz 含噪位姿保存为 NPZ。`train` 读取已录制数据并行训练四种模型，日志写入 `logs/`。`evaluate` 在 C++ 回放中统一评分，并保留各方法的逐点预测、逐飞行指标和配对区间。
+
+默认数据划分为 36 条训练飞行、12 条验证飞行，四个测试条件各 24 条独立飞行。测试条件分别是同分布、频率与外扰偏移、未见螺旋与折返、观测噪声加倍。每条测试飞行录制三种噪声实现。训练脚本可通过 `PYTHON_BIN`、`PREDICTOR_REPLAY`、`EPOCHS`、`GP_SAMPLES`、`DATA_SEED` 和 `MODEL_SEED` 覆盖默认值。更换训练参数时使用新的模型输出目录。
+
+`evaluation/<split>/reference.npz` 用源文件名和预测起点时间标识每个窗口。各方法的 NPZ 和参考文件共享窗口与时域顺序。两种 GP 附带四元数和逐点位姿协方差。`metrics.json` 是汇总表，`details.json` 包含逐飞行、逐机动及逐时距结果。配对区间按独立飞行重采样，重复噪声版本作为同一飞行的观测。

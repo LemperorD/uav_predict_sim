@@ -1,3 +1,6 @@
+/// @file
+/// @brief Validation of ROS parameters for the trajectory viewer.
+
 #pragma once
 
 #include <rclcpp/rclcpp.hpp>
@@ -9,9 +12,14 @@
 #include <string>
 #include <vector>
 
-// Read and validate display settings before opening a window or creating recording files.
+/// @brief Display colors, camera settings and rendering limits for the trajectory viewer.
 struct ViewerSettings : ViewerTheme
 {
+  /**
+   * @brief Declare and validate viewer parameters before initializing rendering.
+   * @param[in,out] node ROS node on which the viewer parameters are declared.
+   * @throws std::invalid_argument If a display parameter is out of range or inconsistent.
+   */
   explicit ViewerSettings(rclcpp::Node &node)
       : ViewerTheme(makeViewerTheme(node.declare_parameter<std::string>("theme", "light")))
   {
@@ -52,6 +60,7 @@ struct ViewerSettings : ViewerTheme
     eye             = vector("camera_eye", {8., -10., 8.});
     target          = vector("camera_target", {0., 0., 2.});
     const double dx = eye[0] - target[0], dy = eye[1] - target[1];
+    // A view direction parallel to world Z cannot form a camera basis with Z as its up vector.
     if (std::hypot(dx, dy) < 1e-6)
     {
       throw std::invalid_argument("camera direction must not be parallel to the Z up axis");
@@ -65,6 +74,7 @@ struct ViewerSettings : ViewerTheme
     }
     grid_extent  = positive("grid_extent", 10.);
     grid_spacing = positive("grid_spacing", 1.);
+    // Bound the number of grid lines generated on each render pass.
     if (grid_extent / grid_spacing > 1000)
     {
       throw std::invalid_argument("grid_extent / grid_spacing must not exceed 1000");

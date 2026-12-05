@@ -1,3 +1,6 @@
+/// @file
+/// @brief ROS adapter for noisy pose observations, future paths and benchmark logging.
+
 #include <algorithm>
 #include <deque>
 #include <filesystem>
@@ -15,6 +18,7 @@
 #include "predictor/factory.hpp"
 #include "predictor/gaussian_predictor.hpp"
 
+/// @brief Feed simulated observations to a predictor and score forecasts against delayed truth.
 class PredictionNode : public rclcpp::Node
 {
  public:
@@ -127,12 +131,17 @@ class PredictionNode : public rclcpp::Node
   }
 
  private:
+  /// @brief Endpoint and uncertainty retained until truth reaches the target time.
   struct Pending
   {
     double          origin, target;
     Eigen::Vector3d p, std;
   };
 
+  /**
+   * @brief Process one simulator sample, publish predictions and score eligible endpoints.
+   * @param[in] m Ground-truth odometry in the simulation world frame.
+   */
   void receive(const nav_msgs::msg::Odometry &m)
   {
     if (finished_)
@@ -159,6 +168,7 @@ class PredictionNode : public rclcpp::Node
     {
       start_stamp_ = stamp;
     }
+    // The predictor uses the ROS timestamp. CSV scoring uses time relative to the first sample.
     double t = stamp - start_stamp_, dt = last_stamp_ < 0 ? 0.01 : stamp - last_stamp_;
     if (dt <= 0)
     {
@@ -167,6 +177,7 @@ class PredictionNode : public rclcpp::Node
     }
     if (dt > max_gap_)
     {
+      // Break the sequence and discard endpoints that would be scored across the gap.
       filter_->reset();
       pending_.clear();
       RCLCPP_WARN(get_logger(), "Reset predictor after time gap %.3f", dt);
@@ -202,6 +213,7 @@ class PredictionNode : public rclcpp::Node
         const double angle = rotation_noise.norm();
         if (angle > 0)
         {
+          // Right multiplication applies the sampled rotation noise in body coordinates.
           orientation =
               orientation * Eigen::Quaterniond(Eigen::AngleAxisd(angle, rotation_noise / angle));
         }
@@ -236,6 +248,7 @@ class PredictionNode : public rclcpp::Node
       pose_measurement_pub_->publish(measurement);
     }
 
+    // Score each queued endpoint against truth interpolated at its own target timestamp.
     double horizon_error = std::numeric_limits<double>::quiet_NaN();
     while (!pending_.empty() && pending_.front().target <= t)
     {
@@ -265,11 +278,13 @@ class PredictionNode : public rclcpp::Node
       predictions_ << '\n';
     }
 
+    // Warm-up and the neural sampling grid can leave an odometry message without a forecast.
     const bool ready = filter_->ready();
     predictor::PositionTrajectory future;
     std::vector<predictor::GaussianPose> gaussian;
     if (ready)
     {
+      // Use the GP pose result once for both the position path and its attitude/covariance payload.
       if (const auto *gp = dynamic_cast<const predictor::GaussianPredictor *>(filter_.get()))
       {
         gaussian = gp->predictPoses(step_, count_);
@@ -339,6 +354,7 @@ class PredictionNode : public rclcpp::Node
     {
       geometry_msgs::msg::PoseStamped p;
       p.header = m.header;
+      // The Path header marks the forecast origin; each PoseStamped marks its future sample time.
       p.header.stamp =
           rclcpp::Time(m.header.stamp) + rclcpp::Duration::from_seconds((i + 1) * step_);
       p.pose.position.x = future[i].x();
@@ -380,9 +396,11 @@ class PredictionNode : public rclcpp::Node
     {
       const Eigen::Matrix3d covariance = diagnostic.pose_covariance->topLeftCorner<3, 3>();
       position_std                     = covariance.diagonal().cwiseMax(0).cwiseSqrt();
+      // Normalized estimation error squared uses the position covariance to weight the residual.
       nees                             = error.dot(covariance.ldlt().solve(error));
     }
 
+    // Keep this prefix in the same order as the samples CSV and the viewer's metrics indices.
     std_msgs::msg::Float64MultiArray metrics;
     metrics.data.push_back(t);
     for (double v : truth.head<3>())

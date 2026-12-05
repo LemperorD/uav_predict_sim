@@ -1,3 +1,6 @@
+/// @file
+/// @brief Live trajectory and diagnostic dashboard with optional frame capture.
+
 #include <pangolin/display/default_font.h>
 #include <pangolin/image/image_io.h>
 #include <pangolin/pangolin.h>
@@ -22,6 +25,11 @@
 
 using Point = std::array<double, 3>;
 
+/**
+ * @brief Draw a world-frame track, skipping unavailable samples.
+ * @param[in] points XYZ samples in time order.
+ * @param[in] color Line color.
+ */
 void line(const std::deque<Point> &points, const pangolin::Colour &color)
 {
   glColor3f(color.r, color.g, color.b);
@@ -156,6 +164,7 @@ int main(int argc, char **argv)
         const auto color = i == 0   ? (j == 0 ? style.position_error : style.horizon_error)
                            : i == 1 ? style.covariance[j % 3]
                                     : style.models[j % 3];
+        // Pangolin channel zero stores seconds. Subsequent channels hold the panel's curves.
         plot.AddSeries("$0", "$" + std::to_string(j + 1), pangolin::DrawingModeLine, color,
                        panel.curves[j].label);
       }
@@ -173,6 +182,7 @@ int main(int argc, char **argv)
           {
             return;
           }
+          // The metrics payload starts with time, three XYZ tracks and position standard deviations.
           auto &d      = m.data;
           current_time = d[0];
           truth.push_back({d[1], d[2], d[3]});
@@ -206,6 +216,7 @@ int main(int argc, char **argv)
         "prediction", 10,
         [&](const nav_msgs::msg::Path &m)
         {
+          // A Path message replaces the complete forecast for the previous origin.
           future.clear();
           for (auto &p : m.poses)
           {
@@ -315,7 +326,7 @@ int main(int argc, char **argv)
       glMatrixMode(GL_PROJECTION);
       glPushMatrix();
       glLoadIdentity();
-      glOrtho(0, width, 0, height, -1, 1);
+      glOrtho(0, width, 0, height, -1, 1);  // Draw the legend in window pixels.
       glMatrixMode(GL_MODELVIEW);
       glPushMatrix();
       glLoadIdentity();
@@ -366,6 +377,7 @@ int main(int argc, char **argv)
                 .count();
         frame_times << frame << ',' << elapsed << ',' << width << ',' << height << '\n';
         std::vector<unsigned char> pixels(static_cast<size_t>(width) * height * 3);
+        // Pack RGB rows tightly to match the width * 3 stride for any viewport width.
         glPixelStorei(GL_PACK_ALIGNMENT, 1);
         glReadPixels(0, 0, width, height, GL_RGB, GL_UNSIGNED_BYTE, pixels.data());
         pangolin::Image<unsigned char> image(pixels.data(), width, height, width * 3);
@@ -379,7 +391,7 @@ int main(int argc, char **argv)
       std::this_thread::sleep_until(next);
       if (next < std::chrono::steady_clock::now() - std::chrono::seconds(1))
       {
-        next = std::chrono::steady_clock::now();
+        next = std::chrono::steady_clock::now();  // Resync the frame cadence after a long stall.
       }
     }
   }

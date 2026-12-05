@@ -1,3 +1,6 @@
+/// @file
+/// @brief Analytic world-frame reference trajectories for simulation.
+
 #pragma once
 
 #include <array>
@@ -8,24 +11,29 @@
 namespace predictor
 {
 
-  // time, position xyz, velocity xyz, acceleration xyz; world frame, SI units.
+  /// @brief Time, position XYZ, velocity XYZ and acceleration XYZ in the world frame and SI units.
   using TrajectorySample = std::array<double, 10>;
   using Vector3          = std::array<double, 3>;
 
+  /// @brief Parameters for a built-in analytic simulation trajectory.
   struct TrajectorySettings
   {
     std::string type = "figure8";
-    Vector3     origin{0, 0, 2};
-    Vector3     velocity{1, 0.4, 0};
-    Vector3     acceleration{0.2, 0, 0};
-    Vector3     amplitude{4, 3, 0.6};
-    Vector3     frequency{0.35, 0.7, 0.5};  // Angular frequency, rad/s.
-    Vector3     phase{0, 0, 0};             // Radians.
-    double      radius         = 4;
-    double      angular_speed  = 0.35;  // Signed; negative reverses the turn.
-    double      circle_phase   = 0;
-    double      vertical_speed = 0.2;
+    Vector3     origin{0, 0, 2};  ///< World origin or center of the selected path in metres.
+    Vector3     velocity{1, 0.4, 0};  ///< Initial velocity of linear motion in m/s.
+    Vector3     acceleration{0.2, 0, 0};  ///< Acceleration of the accelerated path in m/s².
+    Vector3     amplitude{4, 3, 0.6};  ///< Per-axis oscillation amplitudes in metres.
+    Vector3     frequency{0.35, 0.7, 0.5};  ///< Per-axis angular frequencies in rad/s.
+    Vector3     phase{0, 0, 0};             ///< Per-axis phase offsets in radians.
+    double      radius         = 4;  ///< Circle or helix radius in metres.
+    double      angular_speed  = 0.35;  ///< Signed circle or helix angular speed in rad/s.
+    double      circle_phase   = 0;  ///< Initial circle or helix angle in radians.
+    double      vertical_speed = 0.2;  ///< Helix climb rate in m/s.
 
+    /**
+     * @brief Check the path name and numeric parameters before sampling.
+     * @throws std::invalid_argument For an unknown type, a nonfinite value or a nonpositive radius.
+     */
     void validate() const
     {
       if (type != "hover" && type != "straight" && type != "acceleration" && type != "circle" &&
@@ -56,7 +64,12 @@ namespace predictor
     }
   };
 
-  // Caller validates settings once before sampling. All derivatives are analytic.
+  /**
+   * @brief Evaluate a built-in path and its analytic first and second derivatives.
+   * @param[in] s Trajectory settings already checked by TrajectorySettings::validate().
+   * @param[in] t Elapsed simulation time in seconds.
+   * @return Time, position, velocity and acceleration as a TrajectorySample.
+   */
   inline TrajectorySample SampleTrajectory(const TrajectorySettings& s, double t)
   {
     TrajectorySample r{t, s.origin[0], s.origin[1], s.origin[2], 0, 0, 0, 0, 0, 0};

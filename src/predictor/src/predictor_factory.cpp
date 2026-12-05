@@ -1,3 +1,6 @@
+/// @file
+/// @brief Shared predictor selection for the ROS node and offline replay.
+
 #include "predictor/factory.hpp"
 #include "predictor/gaussian_predictor.hpp"
 #include "predictor/kinematic_predictor.hpp"
@@ -20,6 +23,7 @@ namespace predictor
     }
     if (algorithm == "limm" || algorithm == "gru")
       return std::make_unique<LearnedPredictor>(algorithm, learning);
+    // Both GP variants share the inference code and differ in their reference pose construction.
     if (algorithm == "gpr" || algorithm == "dynamics_gp")
     {
       if (!use_attitude) throw std::invalid_argument(algorithm + " requires pose observations");

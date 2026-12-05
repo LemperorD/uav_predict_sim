@@ -1,3 +1,6 @@
+/// @file
+/// @brief Headless plotting and comparison of simulation samples CSV files.
+
 #include <cmath>
 #include <filesystem>
 #include <fstream>
@@ -10,11 +13,17 @@
 #include "matplotlibcpp.h"
 namespace plt = matplotlibcpp;
 
+/// @brief One run indexed by CSV column name, with NaNs representing unavailable diagnostics.
 struct Run
 {
   std::string                                label;
   std::vector<std::string>                   names;
   std::map<std::string, std::vector<double>> columns;
+  /**
+   * @brief Load and validate one run's time series.
+   * @param[in] path Path to a samples CSV emitted by the predictor node.
+   * @param[in] name Label used for this run in plot legends.
+   */
   Run(const std::string &path, std::string name) : label(std::move(name))
   {
     std::ifstream in(path);
@@ -38,6 +47,7 @@ struct Run
           throw std::runtime_error("invalid sample row in " + path);
         size_t       end   = 0;
         const double value = std::stod(cell, &end);
+        // Preserve NaN markers for missing diagnostics while rejecting infinities.
         if (std::isinf(value)) throw std::runtime_error("infinite CSV value");
         if (end != cell.size() && cell.substr(end) != "\r")
           throw std::runtime_error("invalid numeric CSV cell");
@@ -54,6 +64,11 @@ struct Run
           "position_error", "horizon_error", "velocity_error", "std_x", "std_y", "std_z"})
       get(required);
   }
+  /**
+   * @param[in] name CSV column header.
+   * @return The named series in timestamp order.
+   * @throws std::runtime_error If the column is missing.
+   */
   const std::vector<double> &get(const std::string &name) const
   {
     const auto found = columns.find(name);
@@ -95,7 +110,7 @@ int main(int argc, char **argv)
     for (const auto &baseline : baselines) runs.emplace_back(baseline.second, baseline.first);
     const auto &run = runs.front();
     const auto &t   = run.get("t");
-    plt::backend("Agg");
+    plt::backend("Agg");  // Use the noninteractive backend for PNG output on headless machines.
     plt::figure_size(1600, 1100);
     plt::subplot(2, 2, 1);
     plt::title("Trajectory (XY projection)");
@@ -111,6 +126,7 @@ int main(int argc, char **argv)
     for (const auto &r : runs)
     {
       plt::named_plot(r.label + " position", r.get("t"), r.get("position_error"));
+      // Horizon error appears only when truth reaches an earlier forecast endpoint.
       std::vector<double> forecast_times, forecast_errors;
       for (size_t i = 0; i < r.get("t").size(); ++i)
         if (std::isfinite(r.get("horizon_error")[i]))
@@ -129,7 +145,7 @@ int main(int argc, char **argv)
     for (const auto &axis : {"x", "y", "z"})
     {
       auto variance = run.get(std::string("std_") + axis);
-      for (auto &v : variance) v *= v;
+      for (auto &v : variance) v *= v;  // Recover variance from the recorded standard deviation.
       plt::named_plot(std::string("P") + axis + axis, t, variance);
     }
     plt::xlabel("time (s)");

@@ -3,52 +3,10 @@ import argparse
 import json
 from pathlib import Path
 
-import numpy as np
-
 from .dataset import load_splits
-from .geometry import log, matrix
-from .native import replay
 
 METHODS = ("cv", "ca", "pose_kf", "dynamics", "limm", "gru", "gpr", "dynamics_gp")
 MODELS = {"limm": ".pt", "gru": ".pt", "gpr": ".gp", "dynamics_gp": ".gp"}
-
-
-def benchmark(args):
-    results = {}
-    for split, dataset in zip(("test", "ood"), load_splits(args.data, ("test", "ood"))):
-        history, target, rotations, flight = dataset
-        groups = [flight == group for group in np.unique(flight)]
-
-        def macro(values):
-            return float(np.mean([values[group].mean() for group in groups]))
-
-        scores = {}
-        for method in args.methods:
-            model = args.models / (method + MODELS[method]) if method in MODELS else None
-            prediction = replay(args.replay, method, history, model)
-            if not np.isfinite(prediction).all():
-                raise ValueError(f"Nonfinite {method} forecasts")
-            errors = np.linalg.norm(prediction[..., :3] - target, axis=-1)
-            metrics = {}
-            for horizon in (5, 10, 20):
-                metrics[f"ade_{horizon / 10:g}s_m"] = macro(errors[:, :horizon])
-                metrics[f"fde_{horizon / 10:g}s_m"] = macro(errors[:, horizon - 1])
-            if prediction.shape[-1] == 43:
-                orientation = prediction[..., 3:7].reshape(-1, 4)
-                rotation_error = np.stack([log(matrix(q).T @ r)
-                                           for q, r in zip(orientation, rotations.reshape(-1, 3, 3))])
-                rotation_error = rotation_error.reshape(*errors.shape, 3)
-                residual = np.concatenate((target - prediction[..., :3], rotation_error), axis=-1)
-                covariance = prediction[..., 7:].reshape(*errors.shape, 6, 6)
-                squared_distance = (residual * np.linalg.solve(covariance, residual[..., None])[..., 0]).sum(-1)
-                for horizon in (5, 10, 20):
-                    metrics[f"attitude_error_{horizon / 10:g}s_rad"] = macro(
-                        np.linalg.norm(rotation_error[:, horizon - 1], axis=-1))
-                    metrics[f"coverage_90_{horizon / 10:g}s"] = macro(
-                        squared_distance[:, horizon - 1] <= 10.6446406756684)
-            scores[method] = metrics
-        results[split] = scores
-    return results
 
 
 def main():
@@ -58,6 +16,8 @@ def main():
     generate.add_argument("--data", type=Path, required=True)
     generate.add_argument("--seed", type=int, default=42)
     generate.add_argument("--flights-per-split", type=int)
+    generate.add_argument("--generalization", action="store_true",
+                          help="hold out two maneuver families and record a sensor-noise shift")
     train = commands.add_parser("train")
     train.add_argument("method", choices=MODELS)
     train.add_argument("--data", type=Path, required=True)
@@ -69,14 +29,18 @@ def main():
     measure.add_argument("--data", type=Path, required=True)
     measure.add_argument("--models", type=Path, default=Path("outputs/models"))
     measure.add_argument("--methods", nargs="+", choices=METHODS, default=METHODS)
+    measure.add_argument("--splits", nargs="+", choices=("test", "ood", "unseen", "noise"),
+                         default=("test", "ood"))
+    measure.add_argument("--artifacts", type=Path, help="new directory for metrics and native forecasts")
     for command in (train, measure):
         command.add_argument("--replay", type=Path, default=Path("build/predictor/predictor_replay"))
     args = parser.parse_args()
     if args.command == "generate":
-        from .scenarios import generate
+        from .scenarios import GENERALIZATION_COUNTS, generate
         count = args.flights_per_split
-        splits = dict.fromkeys(("train", "val", "test", "ood"), count) if count is not None else None
-        generate(args.data, counts=splits, seed=args.seed)
+        names = GENERALIZATION_COUNTS if args.generalization else ("train", "val", "test", "ood")
+        splits = dict.fromkeys(names, count) if count is not None else None
+        generate(args.data, counts=splits, seed=args.seed, generalization=args.generalization)
     elif args.command == "train":
         if args.epochs < 1 or not 2 <= args.max_samples <= 2048:
             parser.error("Require at least one epoch and 2–2048 GP samples")
@@ -93,7 +57,8 @@ def main():
             score = fit(args.method, train_set, args.replay, args.output, args.max_samples, args.seed)
             print(json.dumps({"training_negative_log_likelihood_without_constants": score}))
     else:
-        print(json.dumps(benchmark(args), indent=2))
+        from .evaluation import evaluate
+        print(json.dumps(evaluate(args, MODELS), indent=2, allow_nan=False))
 
 
 if __name__ == "__main__":

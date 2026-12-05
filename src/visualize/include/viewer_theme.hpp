@@ -1,3 +1,6 @@
+/// @file
+/// @brief Color palettes shared by the trajectory viewport and diagnostic plots.
+
 #pragma once
 
 #include <pangolin/gl/colour.h>
@@ -6,7 +9,7 @@
 #include <stdexcept>
 #include <string>
 
-// Complete palettes keep text, plots and the quadrotor readable in either theme.
+/// @brief Complete color palette for scene geometry, overlay text and plots.
 struct ViewerTheme
 {
   pangolin::Colour background{.04, .055, .08}, plot_background{.06, .08, .12};
@@ -20,6 +23,12 @@ struct ViewerTheme
   std::array<pangolin::Colour, 3> models = covariance;
 };
 
+/**
+ * @brief Choose the color palette for the viewer.
+ * @param[in] name Theme name, light or dark.
+ * @return Palette for the requested theme.
+ * @throws std::invalid_argument If the theme name is unknown.
+ */
 inline ViewerTheme makeViewerTheme(const std::string &name)
 {
   ViewerTheme palette;

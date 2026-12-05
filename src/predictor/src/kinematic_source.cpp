@@ -1,3 +1,6 @@
+/// @file
+/// @brief Simulator reference trajectory from analytic motion or a timestamped CSV.
+
 #include <algorithm>
 #include <array>
 #include <cmath>
@@ -13,6 +16,7 @@
 
 using Row = predictor::TrajectorySample;
 
+/// @brief Publish position commands at a fixed wall-timer cadence until the run ends.
 class Source : public rclcpp::Node
 {
  public:
@@ -114,13 +118,20 @@ class Source : public rclcpp::Node
     timer_ = create_wall_timer(std::chrono::duration<double>(1 / rate_), [this] { tick(); });
   }
 
+  /// @return Whether the end-of-simulation notification has been sent.
   bool finished() const { return finished_; }
 
  private:
+  /**
+   * @brief Evaluate the configured reference trajectory.
+   * @param[in] t Elapsed simulation time in seconds within the configured duration.
+   * @return Analytic sample or a row interpolated between adjacent CSV samples.
+   */
   Row sample(double t)
   {
     if (!rows_.empty())
     {
+      // Strictly increasing CSV times give a nonzero interpolation interval.
       auto hi = std::upper_bound(rows_.begin(), rows_.end(), t,
                                  [](double v, const Row &r) { return v < r[0]; });
       if (hi == rows_.end())
@@ -143,12 +154,14 @@ class Source : public rclcpp::Node
 
   void tick()
   {
+    // Evaluate the path using actual elapsed steady time so timer jitter does not accumulate.
     double t = std::chrono::duration<double>(std::chrono::steady_clock::now() - start_).count();
     if (t >= duration_)
     {
       std_msgs::msg::Bool b;
       b.data = true;
       done_->publish(b);
+      // Give the predictor a chance to receive the completion message and flush the CSV logs.
       done_->wait_for_all_acked(std::chrono::seconds(1));
       finished_ = true;
       timer_->cancel();
@@ -172,7 +185,7 @@ class Source : public rclcpp::Node
     c.acceleration.y = r[8];
     c.acceleration.z = r[9];
 
-    c.yaw = atan2(r[5], r[4]);
+    c.yaw = atan2(r[5], r[4]);  // Heading follows the horizontal velocity tangent.
     pub_->publish(c);
   }
 

@@ -1,5 +1,6 @@
 """LIMM and causal velocity GRU training and fixed-horizon native export."""
 import copy
+import json
 
 import torch
 from torch import nn
@@ -44,22 +45,26 @@ class LimmOutput(nn.Module):
         return self.model(positions)["positions"]
 
 
-def fit_stage(model, train, validation, epochs):
+def fit_stage(model, train, validation, epochs, stage):
     optimizer = torch.optim.AdamW((p for p in model.parameters() if p.requires_grad), lr=.001)
     training_batches = DataLoader(train, batch_size=64, shuffle=True)
     validation_batches = DataLoader(validation, batch_size=64)
     best, weights = float("inf"), None
-    for _ in range(epochs):
+    for epoch in range(1, epochs + 1):
         model.train()
+        total = 0.
         for positions, target in training_batches:
             optimizer.zero_grad(set_to_none=True)
             loss = model.loss(positions, target)
             loss.backward()
             nn.utils.clip_grad_norm_(model.parameters(), 10., error_if_nonfinite=True)
             optimizer.step()
+            total += loss.item() * len(positions)
         model.eval()
         with torch.no_grad():
             score = sum(model.loss(x, y).item() * len(x) for x, y in validation_batches) / len(validation)
+        print(json.dumps({"stage": stage, "epoch": epoch,
+                          "train_loss": total / len(train), "validation_loss": score}), flush=True)
         if score < best:
             best, weights = score, copy.deepcopy(model.state_dict())
     if weights is None:
@@ -86,13 +91,13 @@ def fit(method, train_set, validation_set, output, epochs, seed):
         model = LIMM(ModelConfig(observation=HISTORY, horizon=COUNT, dt=STEP,
                                  hidden=32, heads=4, layers=3, feedforward=128))
         model.upstream.fit_scalers(train)
-        fit_stage(model.upstream, train, validation, epochs)
+        fit_stage(model.upstream, train, validation, epochs, "limm_upstream")
         model.freeze_upstream()
-        score = fit_stage(model, train, validation, epochs)
+        score = fit_stage(model, train, validation, epochs, "limm_fusion")
         export = LimmOutput(model)
     else:
         export = VelocityGRU()
-        score = fit_stage(export, train, validation, epochs)
+        score = fit_stage(export, train, validation, epochs, "gru")
 
     # A fixed-shape tensor graph is sufficient for the declared history/horizon.
     # Disable the MHA fastpath so tracing and C++ use the same stable graph.

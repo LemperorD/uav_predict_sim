@@ -1,3 +1,6 @@
+/// @file
+/// @brief TorchScript predictor interface and model settings.
+
 #pragma once
 
 #include <deque>
@@ -8,17 +11,24 @@
 
 namespace predictor
 {
+  /// @brief Exported model path and forecast grid for neural predictors.
   struct LearningSettings
   {
-    std::string checkpoint;
-    double step = .1;
-    int count = 20;
+    std::string checkpoint;  ///< Path to the exported model.
+    double step = .1;  ///< Neural sampling and forecast interval in seconds.
+    int count = 20;  ///< Number of forecast positions in the neural model output.
   };
 
-  // Native C++ TorchScript inference. The exported graph consumes sampled positions.
+  /// @brief Run a TorchScript model on a fixed-rate history of relative XYZ positions.
   class LearnedPredictor final : public Predictor
   {
    public:
+    /**
+     * @param[in] algorithm Model identifier expected in the checkpoint metadata, limm or gru.
+     * @param[in] settings Checkpoint and prediction grid, which must agree with the export.
+     * @throws std::invalid_argument If the requested horizon or model metadata is invalid.
+     * @throws std::runtime_error If the LibTorch backend is unavailable.
+     */
     LearnedPredictor(const std::string &algorithm, const LearningSettings &settings);
     ~LearnedPredictor() override;
     void update(const Observation &observation) override;

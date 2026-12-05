@@ -1,4 +1,9 @@
-// Offline adapter for training/benchmarking. Runtime and replay construct the same predictors.
+/// @file
+/// @brief Replay observation windows using the same predictor implementations as the ROS node.
+/// @details Binary stdin starts with two uint64_t values (window count and window length),
+///          followed by float64 rows of world XYZ and a quaternion in WXYZ order.
+///          Binary stdout contains one method-specific record per forecast time.
+
 #include "predictor/factory.hpp"
 #include "predictor/gaussian_predictor.hpp"
 
@@ -52,10 +57,12 @@ int main(int argc, char **argv)
     read(length);
     if (!windows || !length || length > 100000) throw std::invalid_argument("Invalid replay dimensions");
 
+    // Training can request feature rows without loading a fitted Gaussian model.
     predictor::GaussianFeatures features(method == "dynamics_gp_features", dynamics);
     auto model = exporting ? nullptr : predictor::makePredictor(method, true, {}, dynamics, learned);
     for (std::uint64_t window = 0; window < windows; ++window)
     {
+      // Each offline window has its own time origin and estimator history.
       if (model) model->reset();
       else features.reset();
       for (std::uint64_t i = 0; i < length; ++i)
@@ -71,6 +78,7 @@ int main(int argc, char **argv)
       }
       if (exporting)
       {
+        // Training rows contain the input vector and reference pose used to define pose residuals.
         for (const auto &point : features.future(step, count))
         {
           for (double value : point.input) write(value);
@@ -84,6 +92,7 @@ int main(int argc, char **argv)
         {
           for (double value : pose.position) write(value);
           writeQuaternion(pose.orientation);
+          // Match the Python reader's row-major 6-by-6 covariance layout.
           for (int i = 0; i < 6; ++i)
             for (int j = 0; j < 6; ++j) write(pose.covariance(i, j));
         }

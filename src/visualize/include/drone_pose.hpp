@@ -1,11 +1,20 @@
+/// @file
+/// @brief ROS pose conversion for rendering the drone model.
+
 #pragma once
 
 #include <Eigen/Geometry>
 #include <cmath>
 #include <geometry_msgs/msg/pose.hpp>
 
+/// @brief Last valid rigid transform from body coordinates to world coordinates.
 struct DronePose
 {
+  /**
+   * @brief Convert a ROS pose to a homogeneous body-to-world transform.
+   * @param[in] pose World position and body-to-world quaternion.
+   * @return True on success. False for invalid position or quaternion, preserving the stored pose.
+   */
   bool update(const geometry_msgs::msg::Pose &pose)
   {
     const Eigen::Vector3d position(pose.position.x, pose.position.y, pose.position.z);
@@ -24,6 +33,6 @@ struct DronePose
     return true;
   }
 
-  Eigen::Matrix4d transform = Eigen::Matrix4d::Identity();
-  bool            valid     = false;
+  Eigen::Matrix4d transform = Eigen::Matrix4d::Identity();  ///< Column-major matrix for OpenGL.
+  bool            valid     = false;  ///< Whether any valid pose has been received.
 };
