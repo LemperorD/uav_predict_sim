@@ -1,5 +1,5 @@
 /// @file
-/// @brief Rigid-body integration and pose-only error-state Kalman updates.
+/// @brief 刚体动力学积分与仅用位姿观测的误差状态卡尔曼滤波。
 
 #include "predictor/dynamics_predictor.hpp"
 
@@ -10,7 +10,7 @@ namespace predictor
 {
   namespace
   {
-    // Local coordinates [position, velocity, right rotation, body rate, thrust, rotation input].
+    // 误差状态依次为位置、速度、右乘姿态扰动、机体系角速度、单位质量推力、旋转输入。
     constexpr int position_index = 0, velocity_index = 3, attitude_index = 6;
     constexpr int rate_index = 9, thrust_index = 12, input_index = 13;
     const Eigen::Vector3d up = Eigen::Vector3d::UnitZ();
@@ -51,7 +51,7 @@ namespace predictor
   void DynamicsPredictor::reset()
   {
     state_ = {};
-    // Start with the hover thrust prior until observations can constrain the latent input.
+    // 先用悬停所需推力作为先验，后续观测会修正这一未知输入。
     state_.specific_thrust = settings_.gravity;
     first_time_.reset();
     covariance_.setZero();
@@ -64,18 +64,18 @@ namespace predictor
   {
     if (!settings_.inertia_ratio) return Eigen::Vector3d::Zero();
     const auto &diagonal = *settings_.inertia_ratio;
-    // Euler equation: angular acceleration = J^-1 torque - J^-1(rate cross J rate).
+    // 按刚体欧拉方程，从逆惯量乘以力矩的结果中扣除陀螺耦合项。
     return -rate.cross(diagonal.cwiseProduct(rate)).cwiseQuotient(diagonal);
   }
 
   void DynamicsPredictor::advance(DynamicsState &state, double dt) const
   {
-    // Evaluate the thrust direction and gyroscopic coupling at the middle of the substep.
+    // 在积分子步的中点估算推力方向和陀螺耦合项。
     const Eigen::Vector3d initial_alpha = state.rotational_input + coupling(state.body_rate);
     const Eigen::Vector3d middle_rate = state.body_rate + .5 * dt * initial_alpha;
     const Eigen::Matrix3d middle_rotation =
         state.rotation * rotationExp(.5 * dt * state.body_rate + .125 * dt * dt * initial_alpha);
-    // Body thrust points along +Z. Gravity points down in the world frame.
+    // 机体推力沿 +Z 轴，重力沿世界 Z 轴向下。
     const Eigen::Vector3d acceleration = state.specific_thrust * middle_rotation.col(2)
                                       - settings_.gravity * up;
     state.position += dt * state.velocity + .5 * dt * dt * acceleration;
@@ -86,7 +86,7 @@ namespace predictor
 
   void DynamicsPredictor::propagateCovariance(double dt)
   {
-    // Linearize the continuous dynamics in the 16-dimensional local error state.
+    // 在 16 维局部误差状态上对连续动力学方程做线性化。
     Covariance derivative = Covariance::Zero();
     derivative.block<3, 3>(position_index, velocity_index).setIdentity();
     derivative.block<3, 3>(velocity_index, attitude_index) =
@@ -103,7 +103,7 @@ namespace predictor
           (skew(j.cwiseProduct(state_.body_rate)) - skew(state_.body_rate) * j.asDiagonal());
     }
 
-    // Approximate the matrix exponential to second order and discretize diffusion at the midpoint.
+    // 对状态转移矩阵指数做二阶近似，并用中点矩阵离散化过程噪声。
     const Covariance transition = Covariance::Identity() + dt * derivative
                                 + .5 * dt * dt * derivative * derivative;
     Covariance diffusion = Covariance::Zero();
@@ -126,6 +126,7 @@ namespace predictor
     const Eigen::Matrix3d observed = observation.orientation->normalized().toRotationMatrix();
     if (!first_time_)
     {
+      // 首帧只初始化位置、姿态和时间，其余分量从先验开始估计。
       first_time_ = last_time_ = observation.timestamp;
       state_.position = observation.position;
       state_.rotation = observed;
@@ -133,17 +134,18 @@ namespace predictor
     }
     const double elapsed = observation.timestamp - last_time_;
     if (elapsed <= 0) throw std::invalid_argument("Dynamics timestamps must increase");
+    // 将两帧之间的时间均分，保证每次积分不超过配置的最大步长。
     const int substeps = std::max(1, static_cast<int>(std::ceil(elapsed / settings_.integration_step)));
     for (int substep = 0; substep < substeps; ++substep)
     {
-      // Linearize at the current state before advancing it over the same substep.
+      // 先在当前状态处线性化并推进协方差，再用相同步长积分状态。
       propagateCovariance(elapsed / substeps);
       advance(state_, elapsed / substeps);
     }
 
     using PoseError = Eigen::Matrix<double, 6, 1>;
     using PoseCovariance = Eigen::Matrix<double, 6, 6>;
-    // Position residuals are in world XYZ. Right-local attitude residuals are in the tangent space.
+    // 位置残差用世界坐标的差值，姿态残差用右乘局部旋转的对数映射。
     const PoseError innovation = (PoseError() << observation.position - state_.position,
                                    rotationLog(state_.rotation.transpose() * observed)).finished();
     Eigen::Matrix<double, 6, 16> observation_matrix = Eigen::Matrix<double, 6, 16>::Zero();
@@ -154,9 +156,10 @@ namespace predictor
     noise.diagonal().tail<3>().setConstant(settings_.attitude_std * settings_.attitude_std);
     const PoseCovariance innovation_covariance =
         observation_matrix * covariance_ * observation_matrix.transpose() + noise;
+    // 利用状态间的交叉协方差，从位姿残差推断速度、角速度和未知输入的修正量。
     const Eigen::Matrix<double, 16, 6> gain =
         innovation_covariance.ldlt().solve(observation_matrix * covariance_).transpose();
-    // Inject additive corrections into vector states and right-multiply the attitude correction.
+    // 位置、速度等分量用加法修正，姿态用右乘旋转修正。
     const Eigen::Matrix<double, 16, 1> correction = gain * innovation;
     state_.position += correction.segment<3>(position_index);
     state_.velocity += correction.segment<3>(velocity_index);
@@ -166,7 +169,7 @@ namespace predictor
                                         0., 3. * settings_.gravity);
     state_.rotational_input += correction.segment<3>(input_index);
 
-    // Apply the Joseph covariance update, then re-express the error around the corrected attitude.
+    // 先用 Joseph 形式更新协方差，再将姿态误差基准移到修正后的旋转。
     const Covariance residual = Covariance::Identity() - gain * observation_matrix;
     covariance_ = residual * covariance_ * residual.transpose() + gain * noise * gain.transpose();
     Covariance reset_jacobian = Covariance::Identity();
@@ -193,14 +196,16 @@ namespace predictor
     validateHorizon(step, count);
     if (!ready()) throw std::logic_error("Dynamics is warming up");
     if (step * count > 60.) throw std::invalid_argument("Dynamics horizon exceeds 60 seconds");
-    // Copy the estimate for rollout, holding specific thrust fixed throughout the forecast.
+    // 复制当前估计用于向前积分，在整个预测期间保持单位质量推力固定。
     auto forecast = state_;
+    // 默认把未来旋转输入设为零，积分仍从当前估计的机体系角速度开始。
     if (!settings_.hold_rotational_input) forecast.rotational_input.setZero();
     const int substeps = std::max(1, static_cast<int>(std::ceil(step / settings_.integration_step)));
     std::vector<DynamicsState> result;
     result.reserve(count);
     for (int i = 0; i < count; ++i)
     {
+      // 内部可细分多个积分子步，输出只取每个完整预测步长的终点。
       for (int substep = 0; substep < substeps; ++substep) advance(forecast, step / substeps);
       result.push_back(forecast);
     }

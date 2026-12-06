@@ -1,5 +1,5 @@
 /// @file
-/// @brief Analytic world-frame reference trajectories for simulation.
+/// @brief 仿真使用的世界坐标系解析参考轨迹。
 
 #pragma once
 
@@ -11,28 +11,28 @@
 namespace predictor
 {
 
-  /// @brief Time, position XYZ, velocity XYZ and acceleration XYZ in the world frame and SI units.
+  /// @brief 依次为时间、世界系三维位置、速度和加速度，采用国际单位制。
   using TrajectorySample = std::array<double, 10>;
   using Vector3          = std::array<double, 3>;
 
-  /// @brief Parameters for a built-in analytic simulation trajectory.
+  /// @brief 内置解析仿真轨迹的配置。
   struct TrajectorySettings
   {
     std::string type = "figure8";
-    Vector3     origin{0, 0, 2};  ///< World origin or center of the selected path in metres.
-    Vector3     velocity{1, 0.4, 0};  ///< Initial velocity of linear motion in m/s.
-    Vector3     acceleration{0.2, 0, 0};  ///< Acceleration of the accelerated path in m/s².
-    Vector3     amplitude{4, 3, 0.6};  ///< Per-axis oscillation amplitudes in metres.
-    Vector3     frequency{0.35, 0.7, 0.5};  ///< Per-axis angular frequencies in rad/s.
-    Vector3     phase{0, 0, 0};             ///< Per-axis phase offsets in radians.
-    double      radius         = 4;  ///< Circle or helix radius in metres.
-    double      angular_speed  = 0.35;  ///< Signed circle or helix angular speed in rad/s.
-    double      circle_phase   = 0;  ///< Initial circle or helix angle in radians.
-    double      vertical_speed = 0.2;  ///< Helix climb rate in m/s.
+    Vector3     origin{0, 0, 2};  ///< 轨迹起点或中心的世界坐标，单位为米。
+    Vector3     velocity{1, 0.4, 0};  ///< 直线运动的初始速度，单位为米每秒。
+    Vector3     acceleration{0.2, 0, 0};  ///< 匀加速轨迹的加速度，单位为米每二次方秒。
+    Vector3     amplitude{4, 3, 0.6};  ///< 各轴振幅，单位为米。
+    Vector3     frequency{0.35, 0.7, 0.5};  ///< 各轴角频率，单位为弧度每秒。
+    Vector3     phase{0, 0, 0};             ///< 各轴初始相位，单位为弧度。
+    double      radius         = 4;  ///< 圆形或螺旋轨迹的半径，单位为米。
+    double      angular_speed  = 0.35;  ///< 圆形或螺旋轨迹的有符号角速度，单位为弧度每秒。
+    double      circle_phase   = 0;  ///< 圆形或螺旋轨迹的初始相位，单位为弧度。
+    double      vertical_speed = 0.2;  ///< 螺旋轨迹的竖直速度，单位为米每秒。
 
     /**
-     * @brief Check the path name and numeric parameters before sampling.
-     * @throws std::invalid_argument For an unknown type, a nonfinite value or a nonpositive radius.
+     * @brief 采样前检查轨迹类型和数值参数。
+     * @throws std::invalid_argument 轨迹类型未知、存在非有限值或半径不为正时抛出。
      */
     void validate() const
     {
@@ -65,10 +65,10 @@ namespace predictor
   };
 
   /**
-   * @brief Evaluate a built-in path and its analytic first and second derivatives.
-   * @param[in] s Trajectory settings already checked by TrajectorySettings::validate().
-   * @param[in] t Elapsed simulation time in seconds.
-   * @return Time, position, velocity and acceleration as a TrajectorySample.
+   * @brief 计算内置轨迹及其一阶、二阶解析导数。
+   * @param[in] s 已通过 TrajectorySettings::validate() 检查的轨迹参数。
+   * @param[in] t 自仿真开始起经过的时间，单位为秒。
+   * @return 一个 TrajectorySample，依次包含时间、位置、速度和加速度。
    */
   inline TrajectorySample SampleTrajectory(const TrajectorySettings& s, double t)
   {
@@ -107,7 +107,7 @@ namespace predictor
     {
       for (int i = 0; i < 3; ++i)
       {
-        // Figure eight locks y to twice x's frequency; z stays independent.
+        // 八字轨迹令 Y 方向频率为 X 方向的两倍，Z 方向仍使用独立频率。
         double w     = s.type == "figure8" && i == 1 ? 2 * s.frequency[0] : s.frequency[i];
         double angle = w * t + s.phase[i];
         r[1 + i] += s.amplitude[i] * std::sin(angle);

@@ -1,5 +1,5 @@
 /// @file
-/// @brief Offline conversion of the Ogre drone mesh to a triangular PLY for Pangolin.
+/// @brief 将 Ogre 无人机网格离线转换为 Pangolin 可读取的三角面 PLY。
 
 #include <Ogre.h>
 #include <OgreDefaultHardwareBufferManager.h>
@@ -22,7 +22,7 @@ int main(int argc, char **argv)
     Ogre::LogManager log;
     log.createLog("", true, false, true);
     Ogre::ResourceGroupManager         resources;
-    // Use software buffers so conversion can load Ogre mesh data without a renderer.
+    // 用软件缓冲区加载 Ogre 网格数据，便于在无渲染器的环境中转换。
     Ogre::DefaultHardwareBufferManager buffers;
     Ogre::MeshManager                  meshes;
     Ogre::LodStrategyManager           lod;
@@ -36,11 +36,11 @@ int main(int argc, char **argv)
     Ogre::DataStreamPtr  stream(new Ogre::FileStreamDataStream(&file, false));
     Ogre::MeshSerializer serializer;
     serializer.importMesh(stream, mesh.get());
-    // Write the compatibility mesh version used as Assimp's input.
+    // 输出 Assimp 可导入的兼容网格版本。
     serializer.exportMesh(mesh.get(), argv[2], Ogre::MESH_VERSION_1_8);
 
     Assimp::Importer importer;
-    // Bake transforms into vertices and triangulate faces before exporting the viewer asset.
+    // 将变换应用到顶点坐标并把面拆成三角形，再导出模型。
     const auto      *scene =
         importer.ReadFile(argv[2], aiProcess_Triangulate | aiProcess_PreTransformVertices |
                                        aiProcess_GenNormals | aiProcess_JoinIdenticalVertices);

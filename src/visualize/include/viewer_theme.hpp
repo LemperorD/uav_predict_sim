@@ -1,5 +1,5 @@
 /// @file
-/// @brief Color palettes shared by the trajectory viewport and diagnostic plots.
+/// @brief 轨迹视图和诊断图共用的调色板。
 
 #pragma once
 
@@ -9,7 +9,7 @@
 #include <stdexcept>
 #include <string>
 
-/// @brief Complete color palette for scene geometry, overlay text and plots.
+/// @brief 包括场景几何、叠加文字和诊断图的配色。
 struct ViewerTheme
 {
   pangolin::Colour background{.04, .055, .08}, plot_background{.06, .08, .12};
@@ -24,10 +24,10 @@ struct ViewerTheme
 };
 
 /**
- * @brief Choose the color palette for the viewer.
- * @param[in] name Theme name, light or dark.
- * @return Palette for the requested theme.
- * @throws std::invalid_argument If the theme name is unknown.
+ * @brief 选取查看器配色。
+ * @param[in] name 主题名，取 light 或 dark。
+ * @return 指定主题的调色板。
+ * @throws std::invalid_argument 主题未知时抛出。
  */
 inline ViewerTheme makeViewerTheme(const std::string &name)
 {

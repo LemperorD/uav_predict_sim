@@ -1,5 +1,5 @@
 /// @file
-/// @brief Simulator reference trajectory from analytic motion or a timestamped CSV.
+/// @brief 从解析曲线或带时间戳的 CSV 生成仿真参考轨迹。
 
 #include <algorithm>
 #include <array>
@@ -16,7 +16,7 @@
 
 using Row = predictor::TrajectorySample;
 
-/// @brief Publish position commands at a fixed wall-timer cadence until the run ends.
+/// @brief 按固定的墙钟定时器周期发布位置指令，直到仿真结束。
 class Source : public rclcpp::Node
 {
  public:
@@ -58,7 +58,7 @@ class Source : public rclcpp::Node
       throw std::invalid_argument("sample_rate and duration must be positive");
     }
 
-    // CSV overrides the built-in trajectory selection.
+    // 配置了 CSV 时使用其中的轨迹样本。
     if (input.empty())
     {
       settings_.validate();
@@ -118,20 +118,20 @@ class Source : public rclcpp::Node
     timer_ = create_wall_timer(std::chrono::duration<double>(1 / rate_), [this] { tick(); });
   }
 
-  /// @return Whether the end-of-simulation notification has been sent.
+  /// @return 是否已发出仿真结束通知。
   bool finished() const { return finished_; }
 
  private:
   /**
-   * @brief Evaluate the configured reference trajectory.
-   * @param[in] t Elapsed simulation time in seconds within the configured duration.
-   * @return Analytic sample or a row interpolated between adjacent CSV samples.
+   * @brief 计算配置指定的参考轨迹采样值。
+   * @param[in] t 仿真开始后经过的时间，单位为秒，取值在配置的总时长内。
+   * @return 解析轨迹采样值，或在相邻 CSV 行之间插值得到的样本。
    */
   Row sample(double t)
   {
     if (!rows_.empty())
     {
-      // Strictly increasing CSV times give a nonzero interpolation interval.
+      // CSV 的时间戳严格递增，因此相邻两行的插值区间长度为正。
       auto hi = std::upper_bound(rows_.begin(), rows_.end(), t,
                                  [](double v, const Row &r) { return v < r[0]; });
       if (hi == rows_.end())
@@ -154,14 +154,14 @@ class Source : public rclcpp::Node
 
   void tick()
   {
-    // Evaluate the path using actual elapsed steady time so timer jitter does not accumulate.
+    // 使用单调时钟的实际经过时间采样，避免累计定时器抖动。
     double t = std::chrono::duration<double>(std::chrono::steady_clock::now() - start_).count();
     if (t >= duration_)
     {
       std_msgs::msg::Bool b;
       b.data = true;
       done_->publish(b);
-      // Give the predictor a chance to receive the completion message and flush the CSV logs.
+      // 等待消息确认，使预测节点有时间收到结束通知并写出 CSV 日志。
       done_->wait_for_all_acked(std::chrono::seconds(1));
       finished_ = true;
       timer_->cancel();
@@ -185,7 +185,7 @@ class Source : public rclcpp::Node
     c.acceleration.y = r[8];
     c.acceleration.z = r[9];
 
-    c.yaw = atan2(r[5], r[4]);  // Heading follows the horizontal velocity tangent.
+    c.yaw = atan2(r[5], r[4]);  // 机头朝向取水平速度方向。
     pub_->publish(c);
   }
 

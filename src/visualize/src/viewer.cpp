@@ -1,5 +1,5 @@
 /// @file
-/// @brief Live trajectory and diagnostic dashboard with optional frame capture.
+/// @brief 实时显示轨迹与诊断曲线，并可将画面保存为图像序列。
 
 #include <pangolin/display/default_font.h>
 #include <pangolin/image/image_io.h>
@@ -26,9 +26,9 @@
 using Point = std::array<double, 3>;
 
 /**
- * @brief Draw a world-frame track, skipping unavailable samples.
- * @param[in] points XYZ samples in time order.
- * @param[in] color Line color.
+ * @brief 绘制世界坐标系下的轨迹，跳过无效采样点。
+ * @param[in] points 按时间排列的三维坐标。
+ * @param[in] color 线条颜色。
  */
 void line(const std::deque<Point> &points, const pangolin::Colour &color)
 {
@@ -164,7 +164,7 @@ int main(int argc, char **argv)
         const auto color = i == 0   ? (j == 0 ? style.position_error : style.horizon_error)
                            : i == 1 ? style.covariance[j % 3]
                                     : style.models[j % 3];
-        // Pangolin channel zero stores seconds. Subsequent channels hold the panel's curves.
+        // Pangolin 的第零列存放时间（秒），后续各列存放子图对应的曲线数据。
         plot.AddSeries("$0", "$" + std::to_string(j + 1), pangolin::DrawingModeLine, color,
                        panel.curves[j].label);
       }
@@ -182,7 +182,7 @@ int main(int argc, char **argv)
           {
             return;
           }
-          // The metrics payload starts with time, three XYZ tracks and position standard deviations.
+          // 指标消息开头依次是时间、三条轨迹的三维坐标和位置标准差。
           auto &d      = m.data;
           current_time = d[0];
           truth.push_back({d[1], d[2], d[3]});
@@ -205,8 +205,8 @@ int main(int argc, char **argv)
                                                          : std::numeric_limits<double>::quiet_NaN();
               values.push_back(static_cast<float>(curve.square ? value * value : value));
             }
-            // Sparse learned forecasts are scored only on their sampling grid.
-            // Skip absent diagnostics so NaNs do not break every curve segment.
+            // 学习模型的预测只在固定采样时刻产生，对应误差出现得较稀疏。
+            // 至少有一个有限值时才写入该行，使缺失的 NaN 不会频繁断开曲线。
             if (std::any_of(values.begin() + 1, values.end(),
                             [](float value) { return std::isfinite(value); }))
               logs[i]->Log(values);
@@ -216,15 +216,15 @@ int main(int argc, char **argv)
         "prediction", 10,
         [&](const nav_msgs::msg::Path &m)
         {
-          // A Path message replaces the complete forecast for the previous origin.
+          // 每条 Path 消息用当前时刻生成的整组预测替换上一组。
           future.clear();
           for (auto &p : m.poses)
           {
             future.push_back({p.pose.position.x, p.pose.position.y, p.pose.position.z});
           }
         });
-    // Drain queued samples each frame; spinning only once per subscription makes
-    // the 100 Hz trajectory lag behind the latest pose at the video frame rate.
+    // 每帧集中处理待收的消息，使高频里程计数据及时反映在画面中。
+    // 逐帧仅处理一次订阅回调会使显示的轨迹滞后于最新位姿。
     rclcpp::executors::SingleThreadedExecutor executor;
     executor.add_node(node);
     auto       next            = std::chrono::steady_clock::now();
@@ -245,7 +245,7 @@ int main(int argc, char **argv)
       {
         width  = viewport.w;
         height = viewport.h;
-        // Preserve the user's orbit/pan and vertical field of view when resizing.
+        // 改变窗口大小时保留用户的旋转、平移操作及纵向视野范围。
         const double focal = style.focal_length * height / initial_height;
         camera.SetProjectionMatrix(pangolin::ProjectionMatrix(view.v.w, view.v.h, focal, focal,
                                                               view.v.w * .5, view.v.h * .5,
@@ -286,8 +286,8 @@ int main(int argc, char **argv)
       if (!estimate.empty() && std::all_of(estimate.back().begin(), estimate.back().end(),
                                            [](double value) { return std::isfinite(value); }))
       {
-        // Position marginal 2-sigma radii (axis-aligned; cross-correlation is
-        // logged in odometry).
+        // 沿三个世界坐标轴各画两倍位置标准差的半径。
+        // 各轴之间的相关性见里程计消息中的协方差矩阵。
         auto p = estimate.back();
         if (style.show_uncertainty &&
             std::all_of(stddev.begin(), stddev.end(),
@@ -316,8 +316,8 @@ int main(int argc, char **argv)
         drone->draw(drone_pose, style.drone_scale, style.drone_body, style.drone_front,
                     style.show_drone_axes, style.drone_axis_length);
       }
-      // Render plots before capture, so the recording includes the entire
-      // dashboard.
+      // 先绘制诊断曲线再读取画面。
+      // 这样录制结果会包含完整的诊断面板。
       pangolin::DisplayBase().Render();
       glViewport(0, 0, width, height);
       glDisable(GL_DEPTH_TEST);
@@ -326,7 +326,7 @@ int main(int argc, char **argv)
       glMatrixMode(GL_PROJECTION);
       glPushMatrix();
       glLoadIdentity();
-      glOrtho(0, width, 0, height, -1, 1);  // Draw the legend in window pixels.
+      glOrtho(0, width, 0, height, -1, 1);  // 以窗口像素为单位绘制图例。
       glMatrixMode(GL_MODELVIEW);
       glPushMatrix();
       glLoadIdentity();
@@ -335,8 +335,8 @@ int main(int argc, char **argv)
         const double hud_scale = std::min(1.0, width / 1280.0);
         const double text_top  = height / hud_scale;
         glScaled(hud_scale, hud_scale, 1);
-        // Draw(x,y) keeps Pangolin text at a fixed pixel size. Draw in our
-        // transformed local coordinates so the whole legend scales together.
+        // Pangolin 的 Draw(x,y) 按固定像素大小绘字。
+        // 改用变换后的局部坐标绘制，使图例整体随窗口缩放。
         auto draw_text = [](const pangolin::GlText &text, double x, double y)
         {
           glPushMatrix();
@@ -377,7 +377,7 @@ int main(int argc, char **argv)
                 .count();
         frame_times << frame << ',' << elapsed << ',' << width << ',' << height << '\n';
         std::vector<unsigned char> pixels(static_cast<size_t>(width) * height * 3);
-        // Pack RGB rows tightly to match the width * 3 stride for any viewport width.
+        // RGB 数据按行紧密排列，任意视口宽度下的行跨度均为宽度乘 3。
         glPixelStorei(GL_PACK_ALIGNMENT, 1);
         glReadPixels(0, 0, width, height, GL_RGB, GL_UNSIGNED_BYTE, pixels.data());
         pangolin::Image<unsigned char> image(pixels.data(), width, height, width * 3);
@@ -391,7 +391,7 @@ int main(int argc, char **argv)
       std::this_thread::sleep_until(next);
       if (next < std::chrono::steady_clock::now() - std::chrono::seconds(1))
       {
-        next = std::chrono::steady_clock::now();  // Resync the frame cadence after a long stall.
+        next = std::chrono::steady_clock::now();  // 长时间卡顿后重设下一帧的计时基准。
       }
     }
   }

@@ -1,5 +1,5 @@
 /// @file
-/// @brief Headless plotting and comparison of simulation samples CSV files.
+/// @brief 在无图形界面环境中绘制并比较仿真样本 CSV。
 
 #include <cmath>
 #include <filesystem>
@@ -13,16 +13,16 @@
 #include "matplotlibcpp.h"
 namespace plt = matplotlibcpp;
 
-/// @brief One run indexed by CSV column name, with NaNs representing unavailable diagnostics.
+/// @brief 一组按 CSV 列名索引的仿真数据，缺失诊断量用 NaN 表示。
 struct Run
 {
   std::string                                label;
   std::vector<std::string>                   names;
   std::map<std::string, std::vector<double>> columns;
   /**
-   * @brief Load and validate one run's time series.
-   * @param[in] path Path to a samples CSV emitted by the predictor node.
-   * @param[in] name Label used for this run in plot legends.
+   * @brief 读取并校验一次仿真运行的时间序列。
+   * @param[in] path 预测节点写出的样本 CSV 路径。
+   * @param[in] name 图例中这一组数据的名称。
    */
   Run(const std::string &path, std::string name) : label(std::move(name))
   {
@@ -47,7 +47,7 @@ struct Run
           throw std::runtime_error("invalid sample row in " + path);
         size_t       end   = 0;
         const double value = std::stod(cell, &end);
-        // Preserve NaN markers for missing diagnostics while rejecting infinities.
+        // 缺失诊断值保留 NaN，同时拒绝无穷大。
         if (std::isinf(value)) throw std::runtime_error("infinite CSV value");
         if (end != cell.size() && cell.substr(end) != "\r")
           throw std::runtime_error("invalid numeric CSV cell");
@@ -65,9 +65,9 @@ struct Run
       get(required);
   }
   /**
-   * @param[in] name CSV column header.
-   * @return The named series in timestamp order.
-   * @throws std::runtime_error If the column is missing.
+   * @param[in] name CSV 列名。
+   * @return 指定列按时间戳排列的数据。
+   * @throws std::runtime_error 找不到指定列时抛出。
    */
   const std::vector<double> &get(const std::string &name) const
   {
@@ -110,7 +110,7 @@ int main(int argc, char **argv)
     for (const auto &baseline : baselines) runs.emplace_back(baseline.second, baseline.first);
     const auto &run = runs.front();
     const auto &t   = run.get("t");
-    plt::backend("Agg");  // Use the noninteractive backend for PNG output on headless machines.
+    plt::backend("Agg");  // 使用非交互式后端，在无图形界面的机器上输出 PNG。
     plt::figure_size(1600, 1100);
     plt::subplot(2, 2, 1);
     plt::title("Trajectory (XY projection)");
@@ -126,7 +126,7 @@ int main(int argc, char **argv)
     for (const auto &r : runs)
     {
       plt::named_plot(r.label + " position", r.get("t"), r.get("position_error"));
-      // Horizon error appears only when truth reaches an earlier forecast endpoint.
+      // 待真值覆盖先前预测的终点后，才会生成对应的预测误差。
       std::vector<double> forecast_times, forecast_errors;
       for (size_t i = 0; i < r.get("t").size(); ++i)
         if (std::isfinite(r.get("horizon_error")[i]))
@@ -145,7 +145,7 @@ int main(int argc, char **argv)
     for (const auto &axis : {"x", "y", "z"})
     {
       auto variance = run.get(std::string("std_") + axis);
-      for (auto &v : variance) v *= v;  // Recover variance from the recorded standard deviation.
+      for (auto &v : variance) v *= v;  // 将记录的标准差平方得到方差。
       plt::named_plot(std::string("P") + axis + axis, t, variance);
     }
     plt::xlabel("time (s)");

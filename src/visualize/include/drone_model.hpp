@@ -1,5 +1,5 @@
 /// @file
-/// @brief Pangolin mesh loading and OpenGL rendering of the drone model.
+/// @brief 用 Pangolin 加载网格，并用 OpenGL 绘制无人机模型。
 
 #pragma once
 
@@ -13,15 +13,15 @@
 #include <string>
 #include <vector>
 
-/// @brief Own an OpenGL display list for the drone mesh converted from Ogre to PLY offline.
+/// @brief 管理无人机网格的 OpenGL 显示列表，网格已由 Ogre 离线转换为 PLY。
 class DroneModel
 {
  public:
   /**
-   * @brief Load a triangular PLY mesh and compile it into the current OpenGL context.
-   * @param[in] filename Path to the mesh in body coordinates.
-   * @pre An OpenGL context is current and remains valid through the model's destruction.
-   * @throws std::runtime_error If geometry validation or display-list creation fails.
+   * @brief 加载三角面 PLY 网格，并在当前 OpenGL 上下文中编译为显示列表。
+   * @param[in] filename 以机体坐标保存的网格文件路径。
+   * @pre 当前线程须持有有效的 OpenGL 上下文，并持续有效直至模型销毁。
+   * @throws std::runtime_error 网格校验或显示列表创建失败时抛出。
    */
   explicit DroneModel(const std::string &filename)
   {
@@ -47,7 +47,7 @@ class DroneModel
     std::vector<std::array<size_t, 3>> triangles;
     for (const auto &object : geometry.objects)
     {
-      // Pangolin readers may expose triangular indices under different attribute names.
+      // Pangolin 中三角面的顶点索引可能使用不同的属性名。
       auto indices = object.second.attributes.find("tris");
       for (const auto *name : {"vertex_index", "vertex_indices"})
       {
@@ -94,7 +94,7 @@ class DroneModel
     {
       throw std::runtime_error("Cannot create drone display list");
     }
-    // Cache mesh commands and per-face normals once for reuse on every rendered frame.
+    // 预先缓存网格绘制指令和各三角面的法向量，供每一帧复用。
     glNewList(list_, GL_COMPILE);
     glBegin(GL_TRIANGLES);
     for (const auto &triangle : triangles)
@@ -116,13 +116,13 @@ class DroneModel
   DroneModel &operator=(const DroneModel &) = delete;
 
   /**
-   * @brief Render the mesh and heading arrow at the last valid pose.
-   * @param[in] pose Body-to-world transform received from ROS.
-   * @param[in] scale Uniform scale applied to the model and body axes.
-   * @param[in] body Color of the lit mesh.
-   * @param[in] front Color of the unlit heading arrow.
-   * @param[in] show_axes Whether to draw the body XYZ axes.
-   * @param[in] axis_length Length of each axis in model coordinates before scaling.
+   * @brief 按最近的有效位姿绘制模型和机头箭头。
+   * @param[in] pose 从 ROS 接收的机体系到世界系变换。
+   * @param[in] scale 模型和机体坐标轴共用的缩放倍率。
+   * @param[in] body 模型表面的光照颜色。
+   * @param[in] front 机头箭头的颜色，绘制时关闭光照。
+   * @param[in] show_axes 是否绘制机体的三个坐标轴。
+   * @param[in] axis_length 缩放前模型坐标系中每条轴线的长度。
    */
   void draw(const DronePose &pose, double scale, const pangolin::Colour &body,
             const pangolin::Colour &front, bool show_axes, double axis_length) const
@@ -131,7 +131,7 @@ class DroneModel
     {
       return;
     }
-    // Isolate the mesh lighting, colors and body transform from the surrounding scene.
+    // 保存当前渲染状态和变换，绘制结束后恢复，以免影响场景中的其他元素。
     glPushAttrib(GL_ENABLE_BIT | GL_LIGHTING_BIT | GL_CURRENT_BIT | GL_LINE_BIT);
     glPushMatrix();
     glMultMatrixd(pose.transform.data());
@@ -147,7 +147,7 @@ class DroneModel
     glColor3f(body.r, body.g, body.b);
     glCallList(list_);
     glDisable(GL_LIGHTING);
-    // Arrow along body +X: this remains visible on the nearly symmetric quadrotor.
+    // 沿机体 +X 轴画箭头，便于辨认近似对称的四旋翼机头。
     glLineWidth(3);
     glColor3f(front.r, front.g, front.b);
     glBegin(GL_LINES);

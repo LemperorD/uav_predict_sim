@@ -1,5 +1,5 @@
 /// @file
-/// @brief Live world-frame point clouds and odometry tracks in a shared scene.
+/// @brief 在同一场景中实时显示世界坐标系下的点云和里程计轨迹。
 
 #include <pangolin/pangolin.h>
 
@@ -54,7 +54,7 @@ int main(int argc, char **argv)
       throw std::invalid_argument("point limits must be positive and fps must be in [1, 120]");
     }
 
-    // All callbacks and drawing run on the window thread. Topics must share world coordinates.
+    // 回调和绘制均在窗口线程执行。各话题须使用同一世界坐标系。
     std::vector<Track>              tracks(odometry_topics.size());
     std::vector<std::vector<Point>> clouds(cloud_topics.size());
     std::vector<rclcpp::Subscription<nav_msgs::msg::Odometry>::SharedPtr>       odometry_subs;
@@ -92,7 +92,7 @@ int main(int argc, char **argv)
           cloud_topics[i], rclcpp::SensorDataQoS(),
           [&, i](const sensor_msgs::msg::PointCloud2 &message)
           {
-            // PCL map publishers use FLOAT32 xyz fields. Reject incompatible layouts.
+            // PCL 地图使用三个 FLOAT32 坐标字段，先检查字段布局是否兼容。
             for (const auto *name : {"x", "y", "z"})
             {
               bool valid = false;
@@ -109,7 +109,7 @@ int main(int argc, char **argv)
                 return;
               }
             }
-            // The iterator loop assumes little-endian data with contiguous rows and no row padding.
+            // 迭代器要求坐标使用小端字节序，各行连续存储且没有填充字节。
             if (message.is_bigendian || message.point_step == 0 ||
                 message.row_step != static_cast<size_t>(message.width) * message.point_step ||
                 message.data.size() != static_cast<size_t>(message.row_step) * message.height)
@@ -123,7 +123,7 @@ int main(int argc, char **argv)
             }
             std::vector<Point> points;
             const size_t       count = static_cast<size_t>(message.width) * message.height;
-            // Sample at a fixed stride to keep large maps within the rendering point budget.
+            // 按固定步幅抽取点，使大地图的绘制点数不超过限制。
             const size_t       stride =
                 std::max(size_t{1}, (count + max_cloud_points - 1) / max_cloud_points);
             sensor_msgs::PointCloud2ConstIterator<float> x(message, "x"), y(message, "y"),

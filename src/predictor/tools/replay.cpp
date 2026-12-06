@@ -1,8 +1,8 @@
 /// @file
-/// @brief Replay observation windows using the same predictor implementations as the ROS node.
-/// @details Binary stdin starts with two uint64_t values (window count and window length),
-///          followed by float64 rows of world XYZ and a quaternion in WXYZ order.
-///          Binary stdout contains one method-specific record per forecast time.
+/// @brief 复用 ROS 节点的预测器实现，逐窗口回放历史观测。
+/// @details 二进制标准输入以两个 uint64_t 开头，依次为窗口数量和每个窗口的样本数。
+///          随后是由 float64 组成的观测行，依次为世界坐标 XYZ 和按 WXYZ 排列的四元数。
+///          二进制标准输出按预测时刻写入记录，字段由算法决定。
 
 #include "predictor/factory.hpp"
 #include "predictor/gaussian_predictor.hpp"
@@ -57,12 +57,12 @@ int main(int argc, char **argv)
     read(length);
     if (!windows || !length || length > 100000) throw std::invalid_argument("Invalid replay dimensions");
 
-    // Training can request feature rows without loading a fitted Gaussian model.
+    // 训练可以直接导出高斯过程的输入特征，供模型拟合使用。
     predictor::GaussianFeatures features(method == "dynamics_gp_features", dynamics);
     auto model = exporting ? nullptr : predictor::makePredictor(method, true, {}, dynamics, learned);
     for (std::uint64_t window = 0; window < windows; ++window)
     {
-      // Each offline window has its own time origin and estimator history.
+      // 每个离线窗口都从零时刻和空历史开始处理。
       if (model) model->reset();
       else features.reset();
       for (std::uint64_t i = 0; i < length; ++i)
@@ -78,7 +78,7 @@ int main(int argc, char **argv)
       }
       if (exporting)
       {
-        // Training rows contain the input vector and reference pose used to define pose residuals.
+        // 训练数据包含特征向量和参考位姿，后者用于计算位姿残差。
         for (const auto &point : features.future(step, count))
         {
           for (double value : point.input) write(value);
@@ -92,7 +92,7 @@ int main(int argc, char **argv)
         {
           for (double value : pose.position) write(value);
           writeQuaternion(pose.orientation);
-          // Match the Python reader's row-major 6-by-6 covariance layout.
+          // 按行写入 6×6 协方差，与 Python 读取端的布局一致。
           for (int i = 0; i < 6; ++i)
             for (int j = 0; j < 6; ++j) write(pose.covariance(i, j));
         }

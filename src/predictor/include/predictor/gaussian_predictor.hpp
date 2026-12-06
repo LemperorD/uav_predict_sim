@@ -1,5 +1,5 @@
 /// @file
-/// @brief Gaussian process features and pose forecast interface.
+/// @brief 高斯过程特征与位姿预测接口。
 
 #pragma once
 
@@ -10,11 +10,11 @@
 
 namespace predictor
 {
-  /// @brief Displacement, relative rotation, velocity and body rate (XYZ each), then lead time.
+  /// @brief 依次为位移、相对旋转、速度、机体系角速度（各三维）和预测提前量。
   using GaussianInput = Eigen::Matrix<double, 13, 1>;
   using PoseCovariance = Eigen::Matrix<double, 6, 6>;
 
-  /// @brief One model input and the nominal pose to which its predicted correction is applied.
+  /// @brief 单个预测时刻的模型输入，以及用于叠加预测修正量的参考位姿。
   struct GaussianFeature
   {
     GaussianInput input;
@@ -22,42 +22,42 @@ namespace predictor
     Eigen::Matrix3d reference_rotation;
   };
 
-  /// @brief Mean pose and marginal covariance for one future time.
+  /// @brief 单个未来时刻的平均位姿及其边缘协方差。
   struct GaussianPose
   {
     Eigen::Vector3d position;
     Eigen::Quaterniond orientation;
-    /// Covariance of world XYZ position error and right-local attitude error in radians.
+    /// 前三维为世界系位置误差，后三维为右乘姿态误差（弧度）。
     PoseCovariance covariance;
   };
 
-  /// @brief Build identical Gaussian inputs for offline training and streaming inference.
+  /// @brief 为离线训练和在线推理构造相同的高斯过程输入。
   class GaussianFeatures
   {
    public:
     /**
-     * @param[in] dynamics_residual Use a dynamics rollout as the reference pose when true.
-     * @param[in] settings History span and parameters for the optional dynamics rollout.
+     * @param[in] dynamics_residual 为 true 时以动力学积分得到的位姿序列为参考。
+     * @param[in] settings 历史窗口时长，以及启用动力学积分时使用的参数。
      */
     GaussianFeatures(bool dynamics_residual, DynamicsSettings settings);
 
     /**
-     * @brief Append a pose and trim history around the configured warm-up span.
-     * @param[in] observation Finite position and nonzero orientation with an increasing timestamp.
-     * @throws std::invalid_argument If the pose is invalid or its timestamp fails to increase.
+     * @brief 追加位姿并按预热时长裁剪历史窗口。
+     * @param[in] observation 包含有限位置和非零姿态四元数的观测，时间戳必须递增。
+     * @throws std::invalid_argument 位姿无效或时间戳未递增时抛出。
      */
     void update(const Observation &observation);
-    /// @brief Clear the retained poses.
+    /// @brief 清空已缓存的位姿。
     void reset();
-    /// @return Whether there are at least two poses spanning the configured warm-up interval.
+    /// @return 是否已有至少两帧位姿，且首尾时间差达到预热要求。
     bool ready() const;
 
     /**
-     * @brief Build each future input relative to the last pose or a dynamics rollout.
-     * @param[in] step Time in seconds between future samples.
-     * @param[in] count Positive number of future samples.
-     * @return One feature and reference pose per forecast time, in increasing time order.
-     * @throws std::logic_error If the history has not reached the warm-up span.
+     * @brief 以最后一帧位姿或动力学积分结果为参考，构造每个预测时刻的输入。
+     * @param[in] step 相邻预测点的时间间隔，单位为秒。
+     * @param[in] count 要构造的未来样本数，须为正数。
+     * @return 按时间排列的特征及参考位姿，每个预测时刻各一组。
+     * @throws std::logic_error 位姿历史时长不足时抛出。
      */
     std::vector<GaussianFeature> future(double step, int count) const;
 
@@ -67,16 +67,16 @@ namespace predictor
     std::deque<Observation> poses_;
   };
 
-  /// @brief Predict pose corrections and covariance with an exported Gaussian process model.
+  /// @brief 用导出的高斯过程模型预测位姿修正量及其协方差。
   class GaussianPredictor final : public Predictor
   {
    public:
     /**
-     * @param[in] weights Path to the exported uav-gp-v1 coefficients.
-     * @param[in] dynamics_residual Use a dynamics rollout when true or the latest pose when false.
-     * @param[in] settings Warm-up span and parameters for the optional dynamics rollout.
-     * @throws std::invalid_argument If model metadata, covariance or scales fail validation.
-     * @throws std::runtime_error If the coefficient payload is malformed.
+     * @param[in] weights uav-gp-v1 格式的模型系数文件路径。
+     * @param[in] dynamics_residual 为 true 时使用动力学参考轨迹，否则以最新观测位姿为参考。
+     * @param[in] settings 预热时长，以及启用动力学积分时使用的参数。
+     * @throws std::invalid_argument 模型元数据、协方差或缩放参数未通过校验时抛出。
+     * @throws std::runtime_error 模型系数格式不合法时抛出。
      */
     GaussianPredictor(const std::string &weights, bool dynamics_residual, DynamicsSettings settings);
     void update(const Observation &observation) override;
@@ -84,18 +84,18 @@ namespace predictor
     bool ready() const override;
     PositionTrajectory predict(double step, int count) const override;
     /**
-     * @brief Forecast each mean pose and its marginal covariance.
-     * @param[in] step Time in seconds between returned poses.
-     * @param[in] count Number of future poses to return.
-     * @return Poses with covariance, ordered from the earliest future time.
+     * @brief 预测各未来时刻的平均位姿及其边缘协方差。
+     * @param[in] step 相邻预测位姿的时间间隔，单位为秒。
+     * @param[in] count 要返回的未来位姿数。
+     * @return 从最早预测时刻起按时间顺序排列的位姿及其协方差。
      */
     std::vector<GaussianPose> predictPoses(double step, int count) const;
 
     /**
-     * @brief Compute the full forecast covariance across all requested times.
-     * @param[in] step Time in seconds between future samples.
-     * @param[in] count Number of future samples.
-     * @return A square matrix of time-ordered 6-by-6 blocks in GaussianPose coordinates.
+     * @brief 计算所有预测时刻之间的联合位姿协方差。
+     * @param[in] step 相邻预测点的时间间隔，单位为秒。
+     * @param[in] count 预测点数。
+     * @return 由 6×6 子块构成的方阵，每个子块对应一对时刻，坐标约定同 GaussianPose。
      */
     Eigen::MatrixXd predictJointCovariance(double step, int count) const;
 

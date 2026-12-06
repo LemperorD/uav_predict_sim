@@ -1,5 +1,5 @@
 /// @file
-/// @brief Shared predictor selection for the ROS node and offline replay.
+/// @brief ROS 节点与离线回放共用的预测器选择入口。
 
 #include "predictor/factory.hpp"
 #include "predictor/gaussian_predictor.hpp"
@@ -23,7 +23,7 @@ namespace predictor
     }
     if (algorithm == "limm" || algorithm == "gru")
       return std::make_unique<LearnedPredictor>(algorithm, learning);
-    // Both GP variants share the inference code and differ in their reference pose construction.
+    // 两种高斯过程预测共用推理逻辑，各自采用不同的参考位姿。
     if (algorithm == "gpr" || algorithm == "dynamics_gp")
     {
       if (!use_attitude) throw std::invalid_argument(algorithm + " requires pose observations");

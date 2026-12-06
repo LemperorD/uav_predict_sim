@@ -1,5 +1,5 @@
 /// @file
-/// @brief ROS adapter for noisy pose observations, future paths and benchmark logging.
+/// @brief 为 ROS 仿真接入带噪位姿、轨迹预测和评测日志。
 
 #include <algorithm>
 #include <deque>
@@ -18,7 +18,7 @@
 #include "predictor/factory.hpp"
 #include "predictor/gaussian_predictor.hpp"
 
-/// @brief Feed simulated observations to a predictor and score forecasts against delayed truth.
+/// @brief 将仿真观测送入预测器，待真值到达后计算预测误差。
 class PredictionNode : public rclcpp::Node
 {
  public:
@@ -131,7 +131,7 @@ class PredictionNode : public rclcpp::Node
   }
 
  private:
-  /// @brief Endpoint and uncertainty retained until truth reaches the target time.
+  /// @brief 缓存预测终点及其不确定性，直到真值覆盖目标时刻。
   struct Pending
   {
     double          origin, target;
@@ -139,8 +139,8 @@ class PredictionNode : public rclcpp::Node
   };
 
   /**
-   * @brief Process one simulator sample, publish predictions and score eligible endpoints.
-   * @param[in] m Ground-truth odometry in the simulation world frame.
+   * @brief 处理一帧仿真数据，发布预测并评估已到期的预测终点。
+   * @param[in] m 仿真世界坐标系下的真值里程计消息。
    */
   void receive(const nav_msgs::msg::Odometry &m)
   {
@@ -155,7 +155,7 @@ class PredictionNode : public rclcpp::Node
       return;
     }
 
-    Eigen::Matrix<double, 6, 1> truth;  // ROS position/velocity observations, not algorithm state.
+    Eigen::Matrix<double, 6, 1> truth;  // 从里程计读取的位置和速度真值。
     truth << m.pose.pose.position.x, m.pose.pose.position.y, m.pose.pose.position.z,
         m.twist.twist.linear.x, m.twist.twist.linear.y, m.twist.twist.linear.z;
     if (!truth.allFinite())
@@ -168,7 +168,7 @@ class PredictionNode : public rclcpp::Node
     {
       start_stamp_ = stamp;
     }
-    // The predictor uses the ROS timestamp. CSV scoring uses time relative to the first sample.
+    // 预测器使用原始 ROS 时间戳。CSV 评测以首帧为零时刻。
     double t = stamp - start_stamp_, dt = last_stamp_ < 0 ? 0.01 : stamp - last_stamp_;
     if (dt <= 0)
     {
@@ -177,7 +177,7 @@ class PredictionNode : public rclcpp::Node
     }
     if (dt > max_gap_)
     {
-      // Break the sequence and discard endpoints that would be scored across the gap.
+      // 重新开始观测序列，丢弃需要跨越这段时间缺口才能评分的预测。
       filter_->reset();
       pending_.clear();
       RCLCPP_WARN(get_logger(), "Reset predictor after time gap %.3f", dt);
@@ -213,7 +213,7 @@ class PredictionNode : public rclcpp::Node
         const double angle = rotation_noise.norm();
         if (angle > 0)
         {
-          // Right multiplication applies the sampled rotation noise in body coordinates.
+          // 在四元数右侧乘上随机旋转，使姿态噪声作用在机体坐标系中。
           orientation =
               orientation * Eigen::Quaterniond(Eigen::AngleAxisd(angle, rotation_noise / angle));
         }
@@ -228,8 +228,8 @@ class PredictionNode : public rclcpp::Node
     }
     filter_->update(observation);
 
-    // Position-only observation for learned predictors, identical to the noisy
-    // input used above. Do not expose simulator truth or onboard velocity.
+    // 位置话题供仅使用位置的学习模型读取。
+    // 发布的位置与送入预测器的带噪位置完全相同。
     nav_msgs::msg::Odometry measurement;
     measurement.header = m.header;
     measurement.pose.pose.position.x = observation.position.x();
@@ -237,8 +237,8 @@ class PredictionNode : public rclcpp::Node
     measurement.pose.pose.position.z = observation.position.z();
     measurement.pose.pose.orientation.w = 1.0;
     measurement_pub_->publish(measurement);
-    // Independent pose-only topic: reuse exactly the noisy observation above.
-    // Never publish simulator velocity, acceleration or truth on this interface.
+    // 位姿话题复用送入预测器的带噪位置与姿态。
+    // 里程计消息中的速度字段沿用默认值。
     if (observation.orientation)
     {
       measurement.pose.pose.orientation.w = observation.orientation->w();
@@ -248,7 +248,7 @@ class PredictionNode : public rclcpp::Node
       pose_measurement_pub_->publish(measurement);
     }
 
-    // Score each queued endpoint against truth interpolated at its own target timestamp.
+    // 对每个待评分终点，在它自己的目标时间上插值得到位置真值。
     double horizon_error = std::numeric_limits<double>::quiet_NaN();
     while (!pending_.empty() && pending_.front().target <= t)
     {
@@ -278,13 +278,13 @@ class PredictionNode : public rclcpp::Node
       predictions_ << '\n';
     }
 
-    // Warm-up and the neural sampling grid can leave an odometry message without a forecast.
+    // 历史预热期间或神经网络的采样间隔内，当前帧可能没有预测结果。
     const bool ready = filter_->ready();
     predictor::PositionTrajectory future;
     std::vector<predictor::GaussianPose> gaussian;
     if (ready)
     {
-      // Use the GP pose result once for both the position path and its attitude/covariance payload.
+      // 复用同一组高斯过程预测，生成位置路径、姿态和协方差消息。
       if (const auto *gp = dynamic_cast<const predictor::GaussianPredictor *>(filter_.get()))
       {
         gaussian = gp->predictPoses(step_, count_);
@@ -313,7 +313,7 @@ class PredictionNode : public rclcpp::Node
       forecast_std = gaussian.back().covariance.diagonal().head<3>().cwiseMax(0).cwiseSqrt();
     if (ready) pending_.push_back({t, t + step_ * count_, future.back(), forecast_std});
 
-    // Estimated state is optional diagnostics, independent of the position-only prediction output.
+    // 支持诊断的预测器通过可选接口提供当前估计状态。
     if (diagnostic.position.allFinite())
     {
       nav_msgs::msg::Odometry odom;
@@ -354,7 +354,7 @@ class PredictionNode : public rclcpp::Node
     {
       geometry_msgs::msg::PoseStamped p;
       p.header = m.header;
-      // The Path header marks the forecast origin; each PoseStamped marks its future sample time.
+      // Path 头部使用预测起点时间，各 PoseStamped 使用各自的未来时间。
       p.header.stamp =
           rclcpp::Time(m.header.stamp) + rclcpp::Duration::from_seconds((i + 1) * step_);
       p.pose.position.x = future[i].x();
@@ -372,7 +372,7 @@ class PredictionNode : public rclcpp::Node
     if (!gaussian.empty())
     {
       std_msgs::msg::Float64MultiArray covariance;
-      // [target ROS time, row-major 6x6 pose covariance] for every path point.
+      // 每个预测点包含目标 ROS 时间及按行排列的 6×6 位姿协方差。
       covariance.layout.dim.resize(2);
       covariance.layout.dim[0].label = "forecast_point";
       covariance.layout.dim[0].size = gaussian.size();
@@ -396,11 +396,11 @@ class PredictionNode : public rclcpp::Node
     {
       const Eigen::Matrix3d covariance = diagnostic.pose_covariance->topLeftCorner<3, 3>();
       position_std                     = covariance.diagonal().cwiseMax(0).cwiseSqrt();
-      // Normalized estimation error squared uses the position covariance to weight the residual.
+      // 用位置协方差对估计残差加权，得到归一化估计误差平方（NEES）。
       nees                             = error.dot(covariance.ldlt().solve(error));
     }
 
-    // Keep this prefix in the same order as the samples CSV and the viewer's metrics indices.
+    // 指标字段的顺序须同时匹配样本 CSV 表头和查看器使用的下标。
     std_msgs::msg::Float64MultiArray metrics;
     metrics.data.push_back(t);
     for (double v : truth.head<3>())

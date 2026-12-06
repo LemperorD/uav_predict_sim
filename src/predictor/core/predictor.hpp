@@ -1,5 +1,5 @@
 /// @file
-/// @brief Common observation and position forecast contract.
+/// @brief 统一的观测输入与位置预测接口。
 
 #ifndef PREDICTOR_CORE_PREDICTOR_HPP
 #define PREDICTOR_CORE_PREDICTOR_HPP
@@ -14,21 +14,21 @@
 namespace predictor
 {
   /**
-   * @brief One timestamped motion observation in SI units.
-   * @details Each predictor chooses which optional measurements it consumes.
+   * @brief 一帧带时间戳的运动观测，采用国际单位制。
+   * @details 各预测器按自身模型选用所需的可选观测字段。
    */
   struct Observation
   {
-    double                         timestamp = 0;  ///< Seconds, strictly increasing per update.
-    Eigen::Vector3d                position  = Eigen::Vector3d::Zero();  ///< World XYZ in metres.
-    std::optional<Eigen::Vector3d> velocity;  ///< World-frame velocity in m/s.
-    std::optional<Eigen::Vector3d> acceleration;  ///< World-frame acceleration in m/s².
-    std::optional<Eigen::Quaterniond> orientation;  ///< Rotation from body frame to world frame.
-    std::optional<Eigen::Vector3d>    angular_velocity;  ///< Body-frame angular velocity in rad/s.
+    double                         timestamp = 0;  ///< 时间戳，单位为秒，相邻更新之间严格递增。
+    Eigen::Vector3d                position  = Eigen::Vector3d::Zero();  ///< 世界坐标系下的三维位置，单位为米。
+    std::optional<Eigen::Vector3d> velocity;  ///< 世界坐标系下的速度，单位为米每秒。
+    std::optional<Eigen::Vector3d> acceleration;  ///< 世界坐标系下的加速度，单位为米每二次方秒。
+    std::optional<Eigen::Quaterniond> orientation;  ///< 从机体坐标系到世界坐标系的旋转。
+    std::optional<Eigen::Vector3d>    angular_velocity;  ///< 机体系角速度，单位为弧度每秒。
 
     /**
-     * @brief Check the two fields required by every predictor.
-     * @throws std::invalid_argument If the timestamp or any position component is nonfinite.
+     * @brief 检查所有预测器共用的时间戳和位置。
+     * @throws std::invalid_argument 时间戳或任一位置分量为非有限值时抛出。
      */
     void validate() const
     {
@@ -39,44 +39,44 @@ namespace predictor
     }
   };
 
-  /// @brief World-frame XYZ positions at t + step through t + count * step, excluding t.
+  /// @brief 从 t + step 到 t + count * step 的世界坐标系位置序列。
   using PositionTrajectory = std::vector<Eigen::Vector3d>;
 
-  /// @brief Common streaming interface for ingesting observations and forecasting positions.
+  /// @brief 接收连续观测并预测未来位置的统一接口。
   class Predictor
   {
    public:
     virtual ~Predictor()                                              = default;
 
     /**
-     * @brief Ingest an observation and advance the predictor's history or estimate.
-     * @param[in] observation Sample with an increasing timestamp and model-required fields.
+     * @brief 接收一帧观测，更新历史缓冲区或当前状态估计。
+     * @param[in] observation 时间戳较上一帧递增的观测，含所选模型需要的字段。
      */
     virtual void               update(const Observation &observation) = 0;
 
     /**
-     * @brief Forecast positions from the latest observation or model sampling time.
-     * @param[in] step Interval in seconds between returned positions.
-     * @param[in] count Number of positions to return, from 1 to 10000.
-     * @return Exactly @p count finite world-frame positions in increasing time order.
-     * @throws std::invalid_argument If the prediction horizon is invalid for the model.
-     * @throws std::logic_error If the model lacks the observations needed to predict.
+     * @brief 以最近一次有效观测或模型采样时刻为起点预测位置。
+     * @param[in] step 相邻预测点之间的时间间隔，单位为秒。
+     * @param[in] count 预测点数，取值范围为 1 至 10000。
+     * @return 按时间递增排列的 @p count 个有限的世界坐标系位置。
+     * @throws std::invalid_argument 预测步长或点数超出模型允许范围时抛出。
+     * @throws std::logic_error 观测积累不足以预测时抛出。
      */
     virtual PositionTrajectory predict(double step, int count) const  = 0;
 
-    /// @return Whether the model-specific history and sampling conditions are met, if implemented.
+    /// @return 模型是否已满足历史长度与采样条件，默认返回 true。
     virtual bool               ready() const { return true; }
 
-    /// @brief Clear the observation history and runtime state before starting a new sequence.
+    /// @brief 开始新序列前清除观测历史和运行状态。
     virtual void               reset()                                = 0;
 
    protected:
     /**
-     * @brief Check the common prediction horizon limits.
-     * @param[in] step Prediction interval in seconds.
-     * @param[in] count Number of future samples.
-     * @throws std::invalid_argument If @p step is nonfinite or nonpositive, @p count is outside
-     *         [1, 10000], or their product is nonfinite.
+     * @brief 检查预测步长和点数是否满足通用限制。
+     * @param[in] step 预测点之间的时间间隔，单位为秒。
+     * @param[in] count 要输出的未来采样点数。
+     * @throws std::invalid_argument 当 @p step 不是正有限数、@p count 超出 1 至 10000，
+     *         或两者乘积为非有限值时抛出。
      */
     static void validateHorizon(double step, int count)
     {

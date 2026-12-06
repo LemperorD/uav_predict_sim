@@ -1,5 +1,5 @@
 /// @file
-/// @brief Plot profiles for the predictor node's metrics message.
+/// @brief 根据预测节点的指标消息选择用于展示的曲线。
 
 #pragma once
 
@@ -7,14 +7,14 @@
 #include <string>
 #include <vector>
 
-/// @brief A single diagnostic series selected from the ROS metrics array.
+/// @brief 从 ROS 指标数组中选取的单条诊断曲线。
 struct DiagnosticCurve
 {
   std::string label;
-  size_t      metric_index;  ///< Zero-based field index in the metrics payload.
-  bool        square = false;  ///< Convert a standard deviation to a variance before plotting.
+  size_t      metric_index;  ///< 字段在指标数组中的下标，从零开始。
+  bool        square = false;  ///< 绘图前是否将标准差平方得到方差。
 };
-/// @brief Curves that share a subplot and vertical scale.
+/// @brief 共用一个子图和纵轴刻度的曲线。
 struct DiagnosticPanel
 {
   std::string                  title;
@@ -22,17 +22,17 @@ struct DiagnosticPanel
   std::vector<DiagnosticCurve> curves;
 };
 
-/// @brief Select which diagnostics the viewer plots for a predictor profile.
+/// @brief 为各预测器的显示配置选择要绘制的诊断量。
 class PredictorVisualization
 {
  public:
   virtual ~PredictorVisualization()                                      = default;
   /**
-   * @brief Specify subplot titles, curves and vertical limits.
-   * @param[in] error_max Upper limit for position and horizon errors in metres.
-   * @param[in] covariance_max Upper limit for position variance in m².
-   * @param[in] velocity_max Upper limit for velocity error in m/s.
-   * @return Panels in display order.
+   * @brief 指定各子图标题、曲线和纵轴上限。
+   * @param[in] error_max 当前位置误差及预测误差的纵轴上限，单位为米。
+   * @param[in] covariance_max 位置方差的纵轴上限，单位为平方米。
+   * @param[in] velocity_max 速度误差的纵轴上限，单位为米每秒。
+   * @return 按显示顺序排列的各子图。
    */
   virtual std::vector<DiagnosticPanel> panels(double error_max, double covariance_max,
                                               double velocity_max) const = 0;
@@ -48,7 +48,7 @@ class PredictorVisualization
              {{"Pxx (m2)", 10, true}, {"Pyy (m2)", 11, true}, {"Pzz (m2)", 12, true}}}};
   }
 };
-/// @brief Profile with forecast and position errors, position covariance and velocity error.
+/// @brief 绘制预测误差、位置误差、位置方差及速度误差。
 class PoseKFVisualization final : public PredictorVisualization
 {
  public:
@@ -60,7 +60,7 @@ class PoseKFVisualization final : public PredictorVisualization
   }
 };
 
-/// @brief Profile for predictors displayed using the forecast error alone.
+/// @brief 用于只绘制预测误差的显示配置。
 class ForecastVisualization final : public PredictorVisualization
 {
  public:

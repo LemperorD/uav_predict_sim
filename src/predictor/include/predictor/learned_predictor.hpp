@@ -1,5 +1,5 @@
 /// @file
-/// @brief TorchScript predictor interface and model settings.
+/// @brief TorchScript 预测器接口和模型配置。
 
 #pragma once
 
@@ -11,23 +11,23 @@
 
 namespace predictor
 {
-  /// @brief Exported model path and forecast grid for neural predictors.
+  /// @brief 神经网络模型路径和固定预测时间网格。
   struct LearningSettings
   {
-    std::string checkpoint;  ///< Path to the exported model.
-    double step = .1;  ///< Neural sampling and forecast interval in seconds.
-    int count = 20;  ///< Number of forecast positions in the neural model output.
+    std::string checkpoint;  ///< 导出的模型文件路径。
+    double step = .1;  ///< 神经网络采样间隔与预测步长，单位为秒。
+    int count = 20;  ///< 神经网络每次输出的预测位置点数。
   };
 
-  /// @brief Run a TorchScript model on a fixed-rate history of relative XYZ positions.
+  /// @brief 将等间隔采样的相对位置历史送入 TorchScript 模型。
   class LearnedPredictor final : public Predictor
   {
    public:
     /**
-     * @param[in] algorithm Model identifier expected in the checkpoint metadata, limm or gru.
-     * @param[in] settings Checkpoint and prediction grid, which must agree with the export.
-     * @throws std::invalid_argument If the requested horizon or model metadata is invalid.
-     * @throws std::runtime_error If the LibTorch backend is unavailable.
+     * @param[in] algorithm 模型元数据中的算法标识，取 limm 或 gru。
+     * @param[in] settings 模型文件及预测时间网格，须和导出时的配置一致。
+     * @throws std::invalid_argument 预测时域或模型元数据无效时抛出。
+     * @throws std::runtime_error 构建时未启用 LibTorch 后端时抛出。
      */
     LearnedPredictor(const std::string &algorithm, const LearningSettings &settings);
     ~LearnedPredictor() override;

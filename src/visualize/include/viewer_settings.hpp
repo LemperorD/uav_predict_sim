@@ -1,5 +1,5 @@
 /// @file
-/// @brief Validation of ROS parameters for the trajectory viewer.
+/// @brief 读取并校验轨迹查看器的 ROS 参数。
 
 #pragma once
 
@@ -12,13 +12,13 @@
 #include <string>
 #include <vector>
 
-/// @brief Display colors, camera settings and rendering limits for the trajectory viewer.
+/// @brief 轨迹查看器的配色、相机设置和渲染限制。
 struct ViewerSettings : ViewerTheme
 {
   /**
-   * @brief Declare and validate viewer parameters before initializing rendering.
-   * @param[in,out] node ROS node on which the viewer parameters are declared.
-   * @throws std::invalid_argument If a display parameter is out of range or inconsistent.
+   * @brief 在初始化渲染之前声明并校验查看器参数。
+   * @param[in,out] node 用于声明查看器参数的 ROS 节点。
+   * @throws std::invalid_argument 参数越界或相互矛盾时抛出。
    */
   explicit ViewerSettings(rclcpp::Node &node)
       : ViewerTheme(makeViewerTheme(node.declare_parameter<std::string>("theme", "light")))
@@ -60,7 +60,7 @@ struct ViewerSettings : ViewerTheme
     eye             = vector("camera_eye", {8., -10., 8.});
     target          = vector("camera_target", {0., 0., 2.});
     const double dx = eye[0] - target[0], dy = eye[1] - target[1];
-    // A view direction parallel to world Z cannot form a camera basis with Z as its up vector.
+    // 视线与世界 Z 轴平行时，无法用 Z 轴作为相机的上方向构造坐标基。
     if (std::hypot(dx, dy) < 1e-6)
     {
       throw std::invalid_argument("camera direction must not be parallel to the Z up axis");
@@ -74,7 +74,7 @@ struct ViewerSettings : ViewerTheme
     }
     grid_extent  = positive("grid_extent", 10.);
     grid_spacing = positive("grid_spacing", 1.);
-    // Bound the number of grid lines generated on each render pass.
+    // 限制每一帧需要生成的网格线数量。
     if (grid_extent / grid_spacing > 1000)
     {
       throw std::invalid_argument("grid_extent / grid_spacing must not exceed 1000");

@@ -1,5 +1,5 @@
 /// @file
-/// @brief ROS pose conversion for rendering the drone model.
+/// @brief 将 ROS 位姿转换为绘制无人机模型所需的变换矩阵。
 
 #pragma once
 
@@ -7,13 +7,13 @@
 #include <cmath>
 #include <geometry_msgs/msg/pose.hpp>
 
-/// @brief Last valid rigid transform from body coordinates to world coordinates.
+/// @brief 最近一次有效的机体系到世界系刚体变换。
 struct DronePose
 {
   /**
-   * @brief Convert a ROS pose to a homogeneous body-to-world transform.
-   * @param[in] pose World position and body-to-world quaternion.
-   * @return True on success. False for invalid position or quaternion, preserving the stored pose.
+   * @brief 把 ROS 位姿转换成机体系到世界系的齐次变换矩阵。
+   * @param[in] pose 世界系位置，以及机体系到世界系的姿态四元数。
+   * @return 成功时返回 true。位置或四元数无效时返回 false，沿用已保存的位姿。
    */
   bool update(const geometry_msgs::msg::Pose &pose)
   {
@@ -33,6 +33,6 @@ struct DronePose
     return true;
   }
 
-  Eigen::Matrix4d transform = Eigen::Matrix4d::Identity();  ///< Column-major matrix for OpenGL.
-  bool            valid     = false;  ///< Whether any valid pose has been received.
+  Eigen::Matrix4d transform = Eigen::Matrix4d::Identity();  ///< 以列为主序存储的矩阵，可直接传给 OpenGL。
+  bool            valid     = false;  ///< 是否已接收过有效位姿。
 };

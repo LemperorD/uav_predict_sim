@@ -1,5 +1,5 @@
 /// @file
-/// @brief Gaussian pose features, posterior means and forecast covariance.
+/// @brief 高斯过程的位姿特征、后验均值与预测协方差。
 
 #include "predictor/gaussian_predictor.hpp"
 
@@ -25,7 +25,7 @@ namespace predictor
       cross << 0., -rotation.z(), rotation.y(), rotation.z(), 0., -rotation.x(),
                -rotation.y(), rotation.x(), 0.;
       const double angle = rotation.norm();
-      // Use the Taylor expansion near zero to avoid cancellation in the trigonometric form.
+      // 旋转角接近零时用泰勒展开，避免三角函数相减损失精度。
       if (angle < 1e-5) return Eigen::Matrix3d::Identity() - .5 * cross + cross * cross / 6.;
       return Eigen::Matrix3d::Identity() - (1. - std::cos(angle)) / (angle * angle) * cross
            + (angle - std::sin(angle)) / (angle * angle * angle) * cross * cross;
@@ -44,7 +44,7 @@ namespace predictor
     if (!poses_.empty() && observation.timestamp <= poses_.back().timestamp)
       throw std::invalid_argument("Gaussian observations must increase in time");
     poses_.push_back(observation);
-    // Keep the pose at or just before the warm-up boundary so the retained span stays long enough.
+    // 保留预热边界处或紧邻边界之前的观测，使历史窗口覆盖预热时长。
     while (poses_.size() > 2 &&
            poses_[1].timestamp <= observation.timestamp - settings_.warmup + 1e-9)
       poses_.pop_front();
@@ -68,7 +68,8 @@ namespace predictor
     result.reserve(count);
     if (dynamics_residual_)
     {
-      // Replay exactly the same finite history used during model training.
+      // dynamics_gp 先用刚体模型生成参考轨迹，高斯过程再逐时刻修正参考位姿。
+      // 将窗口内的位姿重新输入动力学滤波器，沿用训练时的历史范围。
       DynamicsPredictor dynamics(settings_);
       for (const auto &pose : poses_) dynamics.update(pose);
       const auto current = dynamics.state();
@@ -79,6 +80,7 @@ namespace predictor
         GaussianFeature point;
         point.reference_position = state.position;
         point.reference_rotation = state.rotation;
+        // 用当前滤波位姿作为基准，描述动力学外推的位移和相对旋转。
         point.input << state.position - current.position,
             rotationLog(current.rotation.transpose() * state.rotation),
             state.velocity, state.body_rate, (i + 1) * step;
@@ -87,13 +89,14 @@ namespace predictor
     }
     else
     {
+      // gpr 直接用历史首尾的位姿变化和近期速率描述运动，以最后一帧为参考位姿。
       const auto &first = poses_.front();
       const auto &last = poses_.back();
       const auto rotation = last.orientation->normalized().toRotationMatrix();
       const Eigen::Vector3d displacement = last.position - first.position;
       const Eigen::Vector3d turn =
           rotationLog(first.orientation->normalized().toRotationMatrix().transpose() * rotation);
-      // Estimate recent rates over up to 0.5 s when possible, always using an earlier pose.
+      // 尽量取最近半秒内的较早位姿，用两帧的差分估计近期运动速率。
       const auto recent = std::lower_bound(poses_.begin(), poses_.end() - 1, last.timestamp - .5,
           [](const Observation &pose, double time) { return pose.timestamp < time; });
       const double short_duration = last.timestamp - recent->timestamp;
@@ -105,6 +108,7 @@ namespace predictor
         GaussianFeature point;
         point.reference_position = last.position;
         point.reference_rotation = rotation;
+        // 同一历史窗口的运动特征保持固定，预测提前量区分各个未来时刻。
         point.input << displacement, turn, recent_velocity, recent_rate, (i + 1) * step;
         result.push_back(point);
       }
@@ -127,7 +131,7 @@ namespace predictor
         std::abs(history - settings.warmup) > 1e-6)
       throw std::invalid_argument("Gaussian weights/configuration mismatch: " + weights);
 
-    // Load the normalization statistics, output scale and kernel factors in the export's order.
+    // 按导出顺序读取归一化参数、输出协方差和核矩阵分解结果。
     inputs_.resize(rows, 13);
     coefficients_.resize(rows, 6);
     lower_.resize(rows, rows);
@@ -150,7 +154,7 @@ namespace predictor
 
   Eigen::VectorXd GaussianPredictor::kernelVector(const GaussianInput &normalized) const
   {
-    // Unit-amplitude squared-exponential kernel between the query and every training input.
+    // 计算查询点与各训练样本之间的单位幅值平方指数核。
     return (-.5 / (length_ * length_) *
             (inputs_.rowwise() - normalized.transpose()).rowwise().squaredNorm().array()).exp();
   }
@@ -162,15 +166,17 @@ namespace predictor
     result.reserve(count);
     for (const auto &point : features_.future(step, count))
     {
+      // 沿用训练集的均值和尺度，再按核相似度求六维位姿修正量的后验均值。
       const GaussianInput normalized = (point.input - center_).cwiseQuotient(scale_);
       const Eigen::VectorXd kernel = kernelVector(normalized);
       const Eigen::Matrix<double, 6, 1> mean = output_center_ + coefficients_.transpose() * kernel;
-      // L^-1 k gives the posterior variance reduction without inverting the training kernel.
+      // 解下三角方程得到 L⁻¹k，其平方范数给出后验方差的减少量。
       const Eigen::VectorXd projected = lower_.triangularView<Eigen::Lower>().solve(kernel);
       const double variance = std::max(0., 1. - projected.squaredNorm()) + scatter_;
-      // Transport rotational covariance from the reference tangent space to the predicted mean.
+      // 用右雅可比矩阵将旋转协方差从参考位姿的切空间转换到预测均值处。
       PoseCovariance recenter = PoseCovariance::Identity();
       recenter.bottomRightCorner<3, 3>() = rightJacobian(mean.tail<3>());
+      // 世界系位置用加法修正，姿态用参考旋转右乘局部修正量。
       result.push_back({point.reference_position + mean.head<3>(),
                         Eigen::Quaterniond(point.reference_rotation * rotationExp(mean.tail<3>())),
                         variance * recenter * output_covariance_ * recenter.transpose()});
@@ -192,7 +198,7 @@ namespace predictor
       const Eigen::Matrix<double, 6, 1> mean = output_center_ + coefficients_.transpose() * kernels.col(i);
       recenter[i].bottomRightCorner<3, 3>() = rightJacobian(mean.tail<3>());
     }
-    // Solve for all query times together so inner products give cross-time variance reductions.
+    // 同时求解所有预测点的三角方程，用列向量内积计算跨时刻的协方差修正量。
     const Eigen::MatrixXd projected = lower_.triangularView<Eigen::Lower>().solve(kernels);
     Eigen::MatrixXd joint(6 * count, 6 * count);
     for (int i = 0; i < count; ++i)
@@ -201,7 +207,7 @@ namespace predictor
         const double distance = (normalized.col(i) - normalized.col(j)).squaredNorm();
         double covariance = std::exp(-.5 * distance / (length_ * length_))
                           - projected.col(i).dot(projected.col(j));
-        // Independent observation scatter contributes only to same-time blocks.
+        // 独立的观测散布只加到同一时刻对应的对角子块。
         if (i == j) covariance = std::max(0., covariance) + scatter_;
         const PoseCovariance block = covariance * recenter[i] * output_covariance_ * recenter[j].transpose();
         joint.block<6, 6>(6 * i, 6 * j) = block;
