@@ -28,6 +28,11 @@ PROPAGATION_KEYS = ("derivative_window", "thrust_derivative_weight", "rotational
                     "derivative_jerk_penalty", "thrust_decay_time", "rotational_input_decay_time")
 
 
+def refinement_settings(config):
+    params = yaml.safe_load(config.read_text())["/**"]["ros__parameters"]
+    return [params[f"dynamics_{key}"] for key in PROPAGATION_KEYS]
+
+
 def resample(path, flight):
     data = np.loadtxt(path, delimiter=",", skiprows=1, ndmin=2)
     if data.shape[1] != 8 or len(data) < 2 or not np.isfinite(data).all():
@@ -81,6 +86,9 @@ def evaluate(args, output, settings):
         raise ValueError(f"No completed flights under {args.recordings}")
     methods = {name: (name, None, None) for name in ("cv", "ca", "pose_kf", "dynamics")}
     methods["refined"] = ("dynamics", None, settings)
+    if args.intent:
+        methods["intent_no_trend"] = ("dynamics_intent_no_trend", None, settings)
+        methods["intent"] = ("dynamics_intent", None, settings)
     if args.models:
         for method, suffix in (("gpr", ".gp"), ("dynamics_gp", ".gp"), ("refined_gp", ".gp"),
                                ("limm", ".pt"), ("gru", ".pt")):
@@ -165,14 +173,14 @@ def main():
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--models", type=Path, help="existing GPR, dynamics GP, refined GP, LIMM and GRU weights")
     parser.add_argument("--replay", type=Path, default=ROOT / "build/predictor/predictor_replay")
+    parser.add_argument("--intent", action="store_true", help="include maneuver intent and its no-trend ablation")
     parser.add_argument("--short-replay", type=Path, help="previous experiment's compiled replay_short")
     parser.add_argument("--refined-config", type=Path, default=ROOT / "src/predictor/config/dynamics_refined.yaml")
     parser.add_argument("--seed", type=int, default=1207)
     args = parser.parse_args()
     if args.short_replay and not args.models:
         parser.error("--short-replay requires --models for the fusion's GP branch")
-    params = yaml.safe_load(args.refined_config.read_text())["/**"]["ros__parameters"]
-    settings = [params[f"dynamics_{key}"] for key in PROPAGATION_KEYS]
+    settings = refinement_settings(args.refined_config)
     args.output.mkdir(parents=True, exist_ok=False)
     evaluate(args, args.output, settings)
 

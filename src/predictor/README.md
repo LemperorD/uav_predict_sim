@@ -8,6 +8,7 @@
 | 恒加速度 CA | `ca` | [位置窗口二次拟合](src/kinematic_predictor.cpp) |
 | Pose-KF | `pose_kf` | [位置滤波与姿态推力方向](src/Pose-KF.cpp) |
 | 动力学传播 | `dynamics` | [误差状态 EKF 与动力学积分](src/dynamics_predictor.cpp) |
+| 机动意图动力学 | `dynamics_intent` | [因果机动拟合与刚体输入反解](src/dynamics_intent.cpp) |
 | LIMM | `limm` | [LibTorch 加载固定时域 TorchScript](src/learned_predictor.cpp) |
 | VECTOR 风格 GRU | `gru` | [LibTorch 加载固定时域 TorchScript](src/learned_predictor.cpp) |
 | 纯高斯过程回归 | `gpr` | [从位姿历史估计特征并回归未来位移和相对旋转](src/gaussian_predictor.cpp) |
@@ -48,6 +49,22 @@ scripts/run_simulation.sh --headless --config src/predictor/config/dynamics_refi
   --output-dir outputs/dynamics_refined_run
 ```
 
+### 机动意图试验
+
+`dynamics_intent` 用最近 1.5 秒的位姿估计机动趋势。它用倾斜方向估计水平加速度，在加速度与水平位置之间拟合 `a_xy = b − k p_xy`，并约束 `k ≥ 0`。正的 `k` 表示近期加速度随位移出现恢复趋势，覆盖持续转弯和往返加减速的局部情形。低 `k` 时沿当前加速度逐渐衰减。历史跨度不足或起点倾角过大时沿用普通动力学传播。该估计描述的是可观测的机动趋势，所需输入只有时间戳、位置和姿态。
+
+预测时按拟合趋势推进水平比推力向量，竖直分量逐渐趋向重力补偿。向量的模长给出比推力 `T/m`，方向及其一、二阶变化给出姿态、角速度和旋转输入 `J⁻¹τ`。未知惯量时，旋转输入按机体系等效角加速度解释。起点与 `dynamics_refined.yaml` 使用同一套 EKF 和因果差分参数，变化集中在未来传播。
+
+```bash
+scripts/run_simulation.sh --headless --config src/predictor/config/dynamics_intent.yaml \
+  --output-dir outputs/dynamics_intent_run
+python3 scripts/benchmark_px4_gazebo.py --intent --recordings outputs/px4_gazebo_20261207_valid \
+  --output outputs/intent_px4_comparison
+python3 scripts/benchmark_dynamics_intent.py --output outputs/intent_synthetic_comparison
+```
+
+Gazebo 比较使用同一批位姿窗口评估位置 ADE 和 FDE。合成比较额外使用仿真记录的比推力和由真实机体系角速度求导得到的等效旋转输入，报告各预测时域内的 RMSE。两项评测均包含固定 `k = 0` 的消融项 `intent_no_trend`，用于检验历史趋势的贡献。
+
 ## 残差 GP
 
 `dynamics_gp` 对每个时距输入名义相对位置、相对旋转、世界系速度、机体系角速度及该时距，共 13 维。六维标签是未来真值减名义世界位置，再加上从名义姿态到真值姿态的旋转向量。位置加上 GP 后验均值前三维，姿态右乘后三维的指数映射。协方差由 GP 联合六轴模型给出，旋转块用右雅可比变换到预测姿态处。动力学在名义轨迹上积分，GP 在输出端修正。
@@ -79,9 +96,11 @@ GP 模型须匹配训练回放的动力学参数和历史窗口。当前统一�
 
 ## 输出
 
-- `prediction` 是世界系 ROS Path。两项 GP 发布每点预测姿态。
+- `prediction` 是世界系 ROS Path。两项 GP 和 `dynamics_intent` 发布每点预测姿态。
+- `prediction_dynamics_inputs` 由 `dynamics_intent` 发布。每个未来点包含目标 ROS 时间戳、比推力和机体系旋转输入的 XYZ 分量。
 - `prediction_covariance` 随 GP 路径发布，每行包含目标 ROS 时间戳和按行展平的 (6\times6) 协方差。顺序是 ([\delta p_x,\delta p_y,\delta p_z,\delta\theta_x,\delta\theta_y,\delta\theta_z])，前三维是世界坐标位置误差，后三维是预测姿态处的右局部旋转误差。
 - C++ 调用 `GaussianPredictor::predictJointCovariance()` 可获得跨时刻联合协方差。
 - `samples.csv`、`predictions.csv` 和 `metrics.json` 用于仿真回放与评分。训练及统一评测使用同一个 [C++ 回放入口](tools/replay.cpp)。
+- C++ `DynamicsPredictor::predictStates()` 可读取包含比推力和旋转输入的状态。离线回放给 `dynamics` 或 `dynamics_intent` 加 `--dynamics-state` 可导出每点 11 个数，依次是 XYZ、WXYZ 姿态、比推力和旋转输入 XYZ。
 
 验证运行 `ctest --test-dir build/predictor --output-on-failure`。
