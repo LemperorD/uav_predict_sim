@@ -3,6 +3,7 @@
 #include "predictor/Pose-KF.hpp"
 #include "predictor/factory.hpp"
 
+#include <cmath>
 #include <iostream>
 #include <limits>
 #include <type_traits>
@@ -67,6 +68,17 @@ int main()
                      std::vector<Eigen::Vector3d>>);
   try
   {
+    // 覆盖零角、小角度与接近半周的非坐标轴旋转，检查映射方向和主值分支。
+    const Eigen::Vector3d axis = Eigen::Vector3d(1., -2., 3.).normalized();
+    for (double angle : {0., 1e-12, .7, std::acos(-1.) - 1e-8})
+    {
+      const auto rotation = predictor::rotationExp(angle * axis);
+      const auto expected = Eigen::AngleAxisd(angle, axis).toRotationMatrix();
+      require((rotation - expected).norm() < 1e-14, "SO(3) exponential rotation mismatch");
+      require((predictor::rotationLog(rotation) - angle * axis).norm() < 1e-14,
+              "SO(3) logarithm principal rotation mismatch");
+    }
+
     std::unique_ptr<predictor::Predictor> minimal = std::make_unique<HoldPosition>();
     predictor::Observation                observation;
     observation.timestamp = 10;
@@ -117,6 +129,40 @@ int main()
             "Hover balances gravity and thrust");
     require((hover.back().rotation - Eigen::Matrix3d::Identity()).norm() < 1e-8,
             "Zero body rate holds attitude");
+
+    predictor::DynamicsSettings refined_settings;
+    refined_settings.derivative_window = .8;
+    refined_settings.thrust_derivative_weight = 1.;
+    refined_settings.rotational_derivative_weight = 1.;
+    refined_settings.thrust_decay_time = .3;
+    refined_settings.rotational_input_decay_time = .2;
+    predictor::DynamicsPredictor refined(refined_settings);
+    // 解析匀加速和匀角加速轨迹验证窗口右端的二阶导数与衰减初值。
+    for (int i = 0; i <= 50; ++i)
+    {
+      const double t = i * .02;
+      observation.timestamp = t;
+      observation.position = {0., 0., .4 * t * t};
+      observation.orientation = Eigen::Quaterniond(Eigen::AngleAxisd(.3 * t * t, Eigen::Vector3d::UnitZ()));
+      refined.update(observation);
+    }
+    const auto origin = refined.state();
+    require(std::abs(origin.specific_thrust - (refined_settings.gravity + .8)) < 1e-9,
+            "Endpoint fit must recover specific thrust");
+    require((origin.rotational_input - .6 * Eigen::Vector3d::UnitZ()).norm() < 1e-9,
+            "Endpoint fit must recover the body-frame angular input");
+    const auto future = refined.predictStates(.1, 10);
+    require(std::abs(future.back().specific_thrust -
+                     (refined_settings.gravity + .8 * std::exp(-1. / .3))) < 1e-9,
+            "Specific thrust must decay toward hover thrust");
+    require((future.back().rotational_input - .6 * std::exp(-1. / .2) * Eigen::Vector3d::UnitZ()).norm() < 1e-9,
+            "Angular input must decay toward zero");
+    require(refined.state().specific_thrust == origin.specific_thrust,
+            "Forecast must preserve the current fitted state");
+    refined.reset();
+    refined.update(observation);
+    require(refined.state().specific_thrust == refined_settings.gravity,
+            "Reset must clear the differentiation history");
     rejects([] { predictor::makePredictor("unimplemented"); }, "Unknown algorithms must fail");
   }
   catch (const std::exception &error)

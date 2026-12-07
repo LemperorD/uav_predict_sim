@@ -15,6 +15,8 @@
 
 ## 动力学
 
+[动力学与高斯过程残差预测公式](../../assets/docs/dynamics_gp_formulation_zh.md)给出误差状态、因果差分、指数衰减、GP 协方差和离线位置融合的推导。
+
 令 (c=T/m)，(u=J^{-1}\tau_b)。状态为位置、速度、姿态、机体角速度、比推力和三维旋转输入。误差状态维数为 (3+3+3+3+1+3=16)。
 
 ```text
@@ -25,6 +27,26 @@ omega_dot = u - J^-1(omega × J omega)
 ```
 
 给定正的对角惯量比例时，采用完整 Euler 耦合项。默认未知惯量模式下，(u) 表示等效角加速度，EKF 用位置和相对旋转创新修正状态。历史滤波中的比推力与旋转输入采用随机游走。默认未来保持比推力，并将未来旋转输入设零。在未知惯量模式中，这等价于保持当前机体角速度。可通过 `dynamics_inertia_ratio` 提供惯量比，并用 `dynamics_hold_rotational_input` 保持估计的旋转输入。积分采用中点姿态，内部最大步长 0.02 s。
+
+可用下表参数试验因果差分和衰减传播。差分通过最近位姿的正则化三次拟合读取窗口右端的二阶导数，将位置加速度投影到机体推力方向，在姿态的局部旋转坐标中估计角加速度。它和 EKF 估计按权重混合，作为预测初值。历史 EKF 更新沿用原来的观测和噪声模型。
+
+| ROS 参数 | 默认值 | 含义 |
+| --- | ---: | --- |
+| `dynamics_derivative_window` | `0.0` | 跨度以秒计的历史窗口，零关闭拟合 |
+| `dynamics_thrust_derivative_weight` | `0.25` | 拟合比推力的混合比例，取值 0 到 1 |
+| `dynamics_rotational_derivative_weight` | `0.25` | 拟合旋转输入的混合比例，取值 0 到 1 |
+| `dynamics_derivative_jerk_penalty` | `0.001` | 归一化时间轴上的三阶项正则权重 |
+| `dynamics_thrust_decay_time` | `0.0` | 比推力与悬停比推力之差的指数衰减时间常数，单位为秒 |
+| `dynamics_rotational_input_decay_time` | `0.0` | 旋转输入衰减到零的指数时间常数，单位为秒 |
+
+正的时间常数启用 `c(t) = g + (c₀ − g) exp(−t/τc)` 或 `u(t) = u₀ exp(−t/τu)`。时间常数为零时，比推力恒定，旋转输入沿用 `dynamics_hold_rotational_input` 的设置。已训练的 `dynamics_gp` 权重需要匹配生成特征时使用的参数。
+
+验证集选出的试验配置在 [dynamics_refined.yaml](config/dynamics_refined.yaml)。该配置保留 EKF 的比推力估计，使用 1.25 秒窗口修正旋转输入，并以 0.12 秒和 0.06 秒为两个衰减时间常数。
+
+```bash
+scripts/run_simulation.sh --headless --config src/predictor/config/dynamics_refined.yaml \
+  --output-dir outputs/dynamics_refined_run
+```
 
 ## 残差 GP
 
@@ -42,7 +64,9 @@ source install/setup.bash
 scripts/run_simulation.sh --headless --output-dir outputs/new_run
 ```
 
-`Torch_DIR` 也可指向训练环境中兼容 CPU Torch 的 CMake 配置目录。LIMM、GRU 要求 LibTorch。传统方法和两项 GPR 使用 Eigen。用 `-DPREDICTOR_WITH_TORCH=OFF` 可构建 Eigen 版本。部署机器使用导出的模型文件。C++ 节点直接加载文件。
+预测器依赖 Eigen 和 Sophus。构建时可通过 `Sophus_DIR` 指定 Sophus 的 CMake 配置目录，或通过 `CMAKE_PREFIX_PATH` 指定提供 `sophus/so3.h` 和 `libSophus.so` 的旧版安装前缀。动力学和两项 GPR 使用 Sophus 的 SO(3) 指数与对数映射，姿态噪声通过指数映射转换为旋转。
+
+`Torch_DIR` 也可指向训练环境中兼容 CPU Torch 的 CMake 配置目录。LIMM、GRU 要求 LibTorch。可用 `-DPREDICTOR_WITH_TORCH=OFF` 构建其余方法。C++ 节点直接加载导出的模型文件。
 
 默认配置是 [simulation.yaml](config/simulation.yaml)。学习配置为 [LIMM](config/limm.yaml)、[GRU](config/gru.yaml)、[GPR](config/gpr.yaml) 和 [动力学 GP](config/dynamics_gp.yaml)。从[训练流程](training/README.md)导出模型，然后运行：
 

@@ -3,6 +3,8 @@
 
 #pragma once
 
+#include <deque>
+
 #include "core/diagnostics.hpp"
 #include "core/predictor.hpp"
 
@@ -20,6 +22,12 @@ namespace predictor
     double integration_step = .02;  ///< 内部积分子步的最大步长，单位为秒。
     std::optional<Eigen::Vector3d> inertia_ratio;  ///< 沿机体三个主轴的相对转动惯量。
     bool hold_rotational_input = false;  ///< 是否在预测期间保持估计出的旋转输入。
+    double derivative_window = 0.;  ///< 因果位姿拟合窗口（秒），零表示关闭。
+    double thrust_derivative_weight = .25;  ///< 拟合比推力相对于 EKF 比推力的混合比例。
+    double rotational_derivative_weight = .25;  ///< 拟合旋转输入相对于 EKF 输入的混合比例。
+    double derivative_jerk_penalty = .001;  ///< 无量纲时间轴上的三阶项正则权重。
+    double thrust_decay_time = 0.;  ///< 比推力偏差衰减到悬停值的时间常数（秒）。
+    double rotational_input_decay_time = 0.;  ///< 旋转输入衰减到零的时间常数（秒）。
   };
 
   /// @brief 某一时刻估计或向前积分得到的刚体状态。
@@ -35,14 +43,14 @@ namespace predictor
   };
 
   /**
-   * @brief 将旋转向量转换为 SO(3) 旋转矩阵。
+   * @brief 用 Sophus 的指数映射将旋转向量转换为 SO(3) 旋转矩阵。
    * @param[in] rotation_vector 单位旋转轴乘以旋转角，角度用弧度表示。
    * @return 相应的旋转矩阵。输入为零向量时返回单位矩阵。
    */
   Eigen::Matrix3d rotationExp(const Eigen::Vector3d &rotation_vector);
 
   /**
-   * @brief 将旋转矩阵转换为主值旋转向量。
+   * @brief 用 Sophus 的对数映射将旋转矩阵转换为主值旋转向量。
    * @param[in] rotation SO(3) 上的旋转矩阵。
    * @return 单位旋转轴乘以主值旋转角，角度用弧度表示。
    */
@@ -72,7 +80,7 @@ namespace predictor
     std::vector<DynamicsState> predictStates(double step, int count) const;
 
     /**
-     * @return 最近一次观测时刻的状态估计副本。
+     * @return 最近一次观测时刻的状态估计副本。启用局部拟合时，输入含拟合修正。
      * @throws std::logic_error 尚未接收到任何观测时抛出。
      */
     DynamicsState state() const;
@@ -80,13 +88,24 @@ namespace predictor
 
    private:
     using Covariance = Eigen::Matrix<double, 16, 16>;
-    void advance(DynamicsState &state, double dt) const;
+    struct PoseSample
+    {
+      double timestamp;
+      Eigen::Vector3d position;
+      Eigen::Matrix3d rotation;
+    };
+
+    void advance(DynamicsState &state, double dt, double thrust_retention = 1.,
+                 double rotation_retention = 1.) const;
     Eigen::Vector3d coupling(const Eigen::Vector3d &rate) const;
     void propagateCovariance(double dt);
+    void rememberPose(const Observation &observation, const Eigen::Matrix3d &rotation);
+    void refineInputs(DynamicsState &state) const;
 
     DynamicsSettings settings_;
     DynamicsState state_;
     Covariance covariance_;
+    std::deque<PoseSample> poses_;
     std::optional<double> first_time_;
     double last_time_ = 0.0;
   };

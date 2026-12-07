@@ -35,8 +35,11 @@ int main(int argc, char **argv)
 {
   try
   {
-    if (argc < 6 || argc > 7)
-      throw std::invalid_argument("replay METHOD INPUT_STEP OUTPUT_STEP COUNT HISTORY_SECONDS [MODEL]");
+    if (argc != 6 && argc != 7 && argc != 13 && argc != 14)
+      throw std::invalid_argument("replay METHOD INPUT_STEP OUTPUT_STEP COUNT HISTORY_SECONDS [MODEL] "
+                                  "[--dynamics-propagation WINDOW WT WU JERK TAUC TAUU]");
+    std::ios::sync_with_stdio(false);
+    std::cin.tie(nullptr);
     const std::string method = argv[1];
     const double input_step = std::stod(argv[2]);
     const double step = std::stod(argv[3]);
@@ -51,7 +54,20 @@ int main(int argc, char **argv)
     predictor::LearningSettings learned;
     learned.step = step;
     learned.count = count;
-    if (argc == 7) learned.checkpoint = argv[6];
+    const bool has_model = argc == 7 || argc == 14;
+    if (has_model) learned.checkpoint = argv[6];
+    if (argc >= 13)
+    {
+      const int option = has_model ? 7 : 6;
+      if (std::string(argv[option]) != "--dynamics-propagation")
+        throw std::invalid_argument("Expected --dynamics-propagation after replay arguments");
+      dynamics.derivative_window = std::stod(argv[option + 1]);
+      dynamics.thrust_derivative_weight = std::stod(argv[option + 2]);
+      dynamics.rotational_derivative_weight = std::stod(argv[option + 3]);
+      dynamics.derivative_jerk_penalty = std::stod(argv[option + 4]);
+      dynamics.thrust_decay_time = std::stod(argv[option + 5]);
+      dynamics.rotational_input_decay_time = std::stod(argv[option + 6]);
+    }
     std::uint64_t windows, length;
     read(windows);
     read(length);

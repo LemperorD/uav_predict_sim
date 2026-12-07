@@ -9,7 +9,7 @@
 
 ## 快速运行
 
-依赖 ROS 2 Humble、Eigen、C++ 编译器及现有仿真工作空间。LIMM 和 GRU 另外需要 CPU LibTorch。
+依赖 ROS 2 Humble、Eigen、Sophus、C++ 编译器及现有仿真工作空间。LIMM 和 GRU 另外需要 CPU LibTorch。
 
 ```bash
 scripts/colconBuild.sh

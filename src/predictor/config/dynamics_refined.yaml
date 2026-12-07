@@ -1,0 +1,29 @@
+/**:
+  ros__parameters:
+    output_dir: ../../../outputs/dynamics_refined
+    duration: 30.0
+    sample_rate: 50.0
+    trajectory: figure8
+    inject_noise: true
+    use_attitude: true
+    prediction_algorithm: dynamics
+    prediction_step: 0.1
+    prediction_steps: 20
+    dynamics_warmup: 3.0
+    # 用验证集选出的因果差分与衰减设置。
+    dynamics_derivative_window: 1.25
+    dynamics_thrust_derivative_weight: 0.0
+    dynamics_rotational_derivative_weight: 1.0
+    dynamics_derivative_jerk_penalty: 0.0001
+    dynamics_thrust_decay_time: 0.12
+    dynamics_rotational_input_decay_time: 0.06
+    odometry_topic: /prediction_demo/odometry
+    command_topic: /prediction_demo/command
+    show_viewer: true
+    record_video: true
+    window_width: 1280
+    window_height: 800
+    frame_dir: frames
+    video_file: simulation.mp4
+    metrics_file: metrics.json
+    plot_file: summary.png

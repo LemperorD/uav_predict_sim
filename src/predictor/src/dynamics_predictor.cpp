@@ -5,6 +5,7 @@
 
 #include <algorithm>
 #include <Eigen/Cholesky>
+#include <Eigen/QR>
 
 namespace predictor
 {
@@ -15,23 +16,11 @@ namespace predictor
     constexpr int rate_index = 9, thrust_index = 12, input_index = 13;
     const Eigen::Vector3d up = Eigen::Vector3d::UnitZ();
 
+    // @brief 将三维向量转换为对应的反对称矩阵。
     Eigen::Matrix3d skew(const Eigen::Vector3d &v)
     {
       return (Eigen::Matrix3d() << 0., -v.z(), v.y(), v.z(), 0., -v.x(), -v.y(), v.x(), 0.).finished();
     }
-  }
-
-  Eigen::Matrix3d rotationExp(const Eigen::Vector3d &vector)
-  {
-    const double angle = vector.norm();
-    if (angle == 0.0) return Eigen::Matrix3d::Identity();
-    return Eigen::AngleAxisd(angle, vector / angle).toRotationMatrix();
-  }
-
-  Eigen::Vector3d rotationLog(const Eigen::Matrix3d &rotation)
-  {
-    const Eigen::AngleAxisd angle_axis(rotation);
-    return angle_axis.angle() * angle_axis.axis();
   }
 
   DynamicsPredictor::DynamicsPredictor(DynamicsSettings settings) : settings_(settings)
@@ -45,6 +34,13 @@ namespace predictor
         (settings.inertia_ratio && (!settings.inertia_ratio->allFinite() ||
                                     (settings.inertia_ratio->array() <= 0).any())))
       throw std::invalid_argument("Invalid dynamics warmup or inertia ratio");
+    for (double value : {settings.derivative_window, settings.derivative_jerk_penalty,
+                         settings.thrust_decay_time, settings.rotational_input_decay_time})
+      if (!std::isfinite(value) || value < 0.)
+        throw std::invalid_argument("Dynamics fitting and decay scales must be nonnegative");
+    for (double weight : {settings.thrust_derivative_weight, settings.rotational_derivative_weight})
+      if (!std::isfinite(weight) || weight < 0. || weight > 1.)
+        throw std::invalid_argument("Dynamics derivative weights must be in [0, 1]");
     reset();
   }
 
@@ -54,6 +50,7 @@ namespace predictor
     // 先用悬停所需推力作为先验，后续观测会修正这一未知输入。
     state_.specific_thrust = settings_.gravity;
     first_time_.reset();
+    poses_.clear();
     covariance_.setZero();
     covariance_.diagonal() << Eigen::Vector3d::Constant(settings_.position_std * settings_.position_std),
         Eigen::Vector3d::Constant(4.), Eigen::Vector3d::Constant(settings_.attitude_std * settings_.attitude_std),
@@ -68,7 +65,8 @@ namespace predictor
     return -rate.cross(diagonal.cwiseProduct(rate)).cwiseQuotient(diagonal);
   }
 
-  void DynamicsPredictor::advance(DynamicsState &state, double dt) const
+  void DynamicsPredictor::advance(DynamicsState &state, double dt, double thrust_retention,
+                                  double rotation_retention) const
   {
     // 在积分子步的中点估算推力方向和陀螺耦合项。
     const Eigen::Vector3d initial_alpha = state.rotational_input + coupling(state.body_rate);
@@ -76,12 +74,17 @@ namespace predictor
     const Eigen::Matrix3d middle_rotation =
         state.rotation * rotationExp(.5 * dt * state.body_rate + .125 * dt * dt * initial_alpha);
     // 机体推力沿 +Z 轴，重力沿世界 Z 轴向下。
-    const Eigen::Vector3d acceleration = state.specific_thrust * middle_rotation.col(2)
-                                      - settings_.gravity * up;
+    const double middle_thrust = state.specific_thrust +
+        (settings_.gravity - state.specific_thrust) * (1. - thrust_retention);
+    const Eigen::Vector3d acceleration = middle_thrust * middle_rotation.col(2) - settings_.gravity * up;
     state.position += dt * state.velocity + .5 * dt * dt * acceleration;
     state.velocity += dt * acceleration;
     state.rotation *= rotationExp(dt * middle_rate);
-    state.body_rate += dt * (state.rotational_input + coupling(middle_rate));
+    state.body_rate += dt * (rotation_retention * state.rotational_input + coupling(middle_rate));
+    // 衰减因子对应半步，平方后得到子步终点处的输入。
+    state.specific_thrust += (settings_.gravity - state.specific_thrust) *
+                             (1. - thrust_retention * thrust_retention);
+    state.rotational_input *= rotation_retention * rotation_retention;
   }
 
   void DynamicsPredictor::propagateCovariance(double dt)
@@ -130,6 +133,7 @@ namespace predictor
       first_time_ = last_time_ = observation.timestamp;
       state_.position = observation.position;
       state_.rotation = observed;
+      rememberPose(observation, observed);
       return;
     }
     const double elapsed = observation.timestamp - last_time_;
@@ -178,6 +182,57 @@ namespace predictor
     covariance_ = reset_jacobian * covariance_ * reset_jacobian.transpose();
     covariance_ = .5 * (covariance_ + covariance_.transpose()).eval();
     last_time_ = observation.timestamp;
+    rememberPose(observation, observed);
+  }
+
+  void DynamicsPredictor::rememberPose(const Observation &observation, const Eigen::Matrix3d &rotation)
+  {
+    if (settings_.derivative_window == 0. ||
+        (settings_.thrust_derivative_weight == 0. && settings_.rotational_derivative_weight == 0.))
+      return;
+    poses_.push_back({observation.timestamp, observation.position, rotation});
+    while (poses_.front().timestamp < observation.timestamp - settings_.derivative_window)
+      poses_.pop_front();
+  }
+
+  void DynamicsPredictor::refineInputs(DynamicsState &state) const
+  {
+    if (poses_.size() < 4) return;
+    const auto &origin = poses_.back();
+    const double scale = settings_.derivative_window;
+    Eigen::MatrixXd design(poses_.size() + 1, 4);
+    Eigen::Matrix<double, Eigen::Dynamic, 6> samples(poses_.size() + 1, 6);
+    Eigen::Index count = 0;
+    double time = 0.;
+    for (auto pose = poses_.rbegin(); pose != poses_.rend(); ++pose)
+    {
+      const Eigen::Vector3d angle = rotationLog(origin.rotation.transpose() * pose->rotation);
+      // 近半周时局部旋转向量存在分支切换，限制拟合在同一局部坐标内。
+      if (angle.norm() >= 2.8) break;
+      time = (pose->timestamp - origin.timestamp) / scale;
+      design.row(count) << 1., time, .5 * time * time, time * time * time / 6.;
+      samples.row(count) << (pose->position - origin.position).transpose(), angle.transpose();
+      ++count;
+    }
+    // 样本太少或观察时间太短时，二阶导数主要受测量噪声影响。
+    if (count < 4 || time > -.6) return;
+    design.row(count) << 0., 0., 0., std::sqrt(count * settings_.derivative_jerk_penalty);
+    samples.row(count).setZero();
+    const auto fit = design.topRows(count + 1).colPivHouseholderQr();
+    if (fit.rank() < 4) return;
+    const Eigen::Matrix<double, 4, 6> coefficients = fit.solve(samples.topRows(count + 1));
+    const Eigen::Matrix<double, 6, 1> acceleration = coefficients.row(2).transpose() / (scale * scale);
+    if (!acceleration.allFinite()) return;
+
+    // 在窗口右端读取二阶导数，并把平动加速度投影到当前推力方向。
+    const double thrust = std::clamp(state.rotation.col(2).dot(acceleration.head<3>() + settings_.gravity * up),
+                                     0., 3. * settings_.gravity);
+    // 在局部旋转角较小的窗口内，将二阶导数换到估计机体系。
+    const Eigen::Vector3d input = state.rotation.transpose() * origin.rotation * acceleration.tail<3>()
+                                - coupling(state.body_rate);
+    // 两种估计使用相同观测。仅修正预测起点，避免当作独立测量重复更新协方差。
+    state.specific_thrust += settings_.thrust_derivative_weight * (thrust - state.specific_thrust);
+    state.rotational_input += settings_.rotational_derivative_weight * (input - state.rotational_input);
   }
 
   bool DynamicsPredictor::ready() const
@@ -188,7 +243,9 @@ namespace predictor
   DynamicsState DynamicsPredictor::state() const
   {
     if (!first_time_) throw std::logic_error("Dynamics has no observations");
-    return state_;
+    auto estimate = state_;
+    refineInputs(estimate);
+    return estimate;
   }
 
   std::vector<DynamicsState> DynamicsPredictor::predictStates(double step, int count) const
@@ -196,17 +253,23 @@ namespace predictor
     validateHorizon(step, count);
     if (!ready()) throw std::logic_error("Dynamics is warming up");
     if (step * count > 60.) throw std::invalid_argument("Dynamics horizon exceeds 60 seconds");
-    // 复制当前估计用于向前积分，在整个预测期间保持单位质量推力固定。
-    auto forecast = state_;
-    // 默认把未来旋转输入设为零，积分仍从当前估计的机体系角速度开始。
-    if (!settings_.hold_rotational_input) forecast.rotational_input.setZero();
+    auto forecast = state();
+    // 启用衰减时沿用当前输入。时间常数为零时使用原有的保持或归零行为。
+    if (settings_.rotational_input_decay_time == 0. && !settings_.hold_rotational_input)
+      forecast.rotational_input.setZero();
     const int substeps = std::max(1, static_cast<int>(std::ceil(step / settings_.integration_step)));
+    const double dt = step / substeps;
+    const double thrust_retention = settings_.thrust_decay_time > 0.
+        ? std::exp(-.5 * dt / settings_.thrust_decay_time) : 1.;
+    const double rotation_retention = settings_.rotational_input_decay_time > 0.
+        ? std::exp(-.5 * dt / settings_.rotational_input_decay_time) : 1.;
     std::vector<DynamicsState> result;
     result.reserve(count);
     for (int i = 0; i < count; ++i)
     {
       // 内部可细分多个积分子步，输出只取每个完整预测步长的终点。
-      for (int substep = 0; substep < substeps; ++substep) advance(forecast, step / substeps);
+      for (int substep = 0; substep < substeps; ++substep)
+        advance(forecast, dt, thrust_retention, rotation_retention);
       result.push_back(forecast);
     }
     return result;

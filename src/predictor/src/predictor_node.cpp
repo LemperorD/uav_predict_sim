@@ -34,6 +34,12 @@ class PredictionNode : public rclcpp::Node
     dynamics.angular_input_diffusion = declare_parameter("dynamics_angular_input_diffusion", .15);
     dynamics.warmup = declare_parameter("dynamics_warmup", .5);
     dynamics.hold_rotational_input = declare_parameter("dynamics_hold_rotational_input", false);
+    dynamics.derivative_window = declare_parameter("dynamics_derivative_window", 0.);
+    dynamics.thrust_derivative_weight = declare_parameter("dynamics_thrust_derivative_weight", .25);
+    dynamics.rotational_derivative_weight = declare_parameter("dynamics_rotational_derivative_weight", .25);
+    dynamics.derivative_jerk_penalty = declare_parameter("dynamics_derivative_jerk_penalty", .001);
+    dynamics.thrust_decay_time = declare_parameter("dynamics_thrust_decay_time", 0.);
+    dynamics.rotational_input_decay_time = declare_parameter("dynamics_rotational_input_decay_time", 0.);
     const auto inertia = declare_parameter<std::vector<double>>("dynamics_inertia_ratio", std::vector<double>{});
     if (!inertia.empty())
     {
@@ -210,12 +216,10 @@ class PredictionNode : public rclcpp::Node
         {
           rotation_noise(k) = normal_(rng_) * attitude_noise_std_;
         }
-        const double angle = rotation_noise.norm();
-        if (angle > 0)
+        if (rotation_noise.norm() > 0)
         {
           // 在四元数右侧乘上随机旋转，使姿态噪声作用在机体坐标系中。
-          orientation =
-              orientation * Eigen::Quaterniond(Eigen::AngleAxisd(angle, rotation_noise / angle));
+          orientation = orientation * Eigen::Quaterniond(predictor::rotationExp(rotation_noise));
         }
       }
     }

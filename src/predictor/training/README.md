@@ -9,7 +9,9 @@ export PYTHONPATH="$PWD/src/predictor/training"
 export OPENBLAS_NUM_THREADS=1
 ```
 
-先按 [C++ 部署说明](../README.md)构建 `build/predictor/predictor_replay`。应使用 ABI 兼容的 CPU LibTorch 和导出模型的 PyTorch。默认是 3 秒历史、0.1 秒输出间隔和 2 秒预测。
+先按 [C++ 部署说明](../README.md)构建 `predictor`。离线回放使用 `build/predictor/predictor_replay`。数据生成、GP 训练和位姿评测通过 `build/predictor/libpredictor_so3.so` 调用同一套 Sophus 映射。使用自定义构建目录时，可将 `PREDICTOR_SO3_LIBRARY` 设为该共享库的绝对路径。
+
+应使用 ABI 兼容的 CPU LibTorch 和导出模型的 PyTorch。默认是 3 秒历史、0.1 秒输出间隔和 2 秒预测。
 
 ```bash
 .venv-training/bin/python -m uav_training generate --data outputs/data

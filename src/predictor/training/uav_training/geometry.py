@@ -1,18 +1,39 @@
-"""Small NumPy-only SO(3) operations, body-to-world and quaternion wxyz."""
+"""机体系到世界系的 SO(3) 映射和 WXYZ 四元数转换。"""
+import ctypes
+from functools import lru_cache
+import os
+from pathlib import Path
+
 import numpy as np
 
 
-def skew(v):
-    x, y, z = v
-    return np.array([[0.0, -z, y], [z, 0.0, -x], [-y, x, 0.0]])
+@lru_cache(maxsize=1)
+def _so3_library():
+    override = os.environ.get("PREDICTOR_SO3_LIBRARY")
+    built = Path(__file__).resolve().parents[4] / "build/predictor/libpredictor_so3.so"
+    if override:
+        path = str(Path(override).expanduser().resolve())
+    else:
+        path = str(built) if built.is_file() else built.name
+    try:
+        library = ctypes.CDLL(path)
+    except OSError as error:
+        raise RuntimeError(
+            f"无法加载 {path}。请先构建 predictor，或将 PREDICTOR_SO3_LIBRARY 指向该共享库。"
+        ) from error
+    vector = np.ctypeslib.ndpointer(dtype=np.float64, shape=(3,), flags="C_CONTIGUOUS")
+    rotation = np.ctypeslib.ndpointer(dtype=np.float64, shape=(3, 3), flags="C_CONTIGUOUS")
+    library.predictor_so3_exp.argtypes = (vector, rotation)
+    library.predictor_so3_exp.restype = None
+    library.predictor_so3_log.argtypes = (rotation, vector)
+    library.predictor_so3_log.restype = None
+    return library
 
 
 def exp(v):
-    a = np.linalg.norm(v)
-    k = skew(v)
-    if a < 1e-7:
-        return np.eye(3) + k + 0.5 * k @ k
-    return np.eye(3) + np.sin(a) / a * k + (1 - np.cos(a)) / a ** 2 * k @ k
+    rotation = np.empty((3, 3), dtype=np.float64)
+    _so3_library().predictor_so3_exp(np.ascontiguousarray(v, dtype=np.float64), rotation)
+    return rotation
 
 
 def quaternion(r):
@@ -51,8 +72,6 @@ def matrix(q):
 
 
 def log(r):
-    q = quaternion(r)
-    if q[0] < 0:
-        q = -q
-    a = np.linalg.norm(q[1:])
-    return 2 * q[1:] if a < 1e-9 else 2 * np.arctan2(a, q[0]) * q[1:] / a
+    vector = np.empty(3, dtype=np.float64)
+    _so3_library().predictor_so3_log(np.ascontiguousarray(r, dtype=np.float64), vector)
+    return vector
