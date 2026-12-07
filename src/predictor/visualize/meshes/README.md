@@ -11,9 +11,9 @@
 g++ -std=c++14 scripts/tools/convert_drone_mesh.cpp \
   $(pkg-config --cflags --libs OGRE) -lassimp -o /tmp/convert_drone_mesh
 /tmp/convert_drone_mesh \
-  src/visualize/meshes/hummingbird.mesh \
+  src/predictor/visualize/meshes/hummingbird.mesh \
   /tmp/hummingbird-v18.mesh \
-  src/visualize/meshes/hummingbird.ply
+  src/predictor/visualize/meshes/hummingbird.ply
 ```
 
 中间文件将原始 Ogre v1.41 升级为 v1.8，以兼容 Assimp 的导入器；随后转换为二进制 PLY。原始 `.mesh` 保留供追溯。

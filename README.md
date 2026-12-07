@@ -25,7 +25,7 @@ scripts/run_simulation.sh --headless --output-dir outputs/pose_kf_run
 | `src/predictor/src`、`include/predictor` | C++ 模型与 ROS 入口 |
 | `src/predictor/training` | Python 数据准备、训练、导出、调用原生评测 |
 | `src/predictor/tools` | C++ 离线回放 |
-| `src/visualize` | 仿真显示与离线绘图 |
+| `src/predictor/visualize` | 仿真显示与离线绘图 |
 | `assets/docs`、`assets/paper` | 方法文档、参考文献 |
 
 更新门户时运行 `python3 scripts/build_project_portal.py`。

@@ -1,0 +1,7 @@
+# colcon stops descending when it finds the predictor package.
+build:
+  base-paths: &workspace_paths [src, src/predictor/visualize]
+list:
+  base-paths: *workspace_paths
+test:
+  base-paths: *workspace_paths

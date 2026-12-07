@@ -25,7 +25,7 @@ IMAGES = {'.png', '.svg', '.jpg', '.jpeg', '.gif', '.webp'}
 def portal_files(root=ROOT):
     """Project-owned material plus upstream documentation, never runtime outputs."""
     files = {root / 'README.md'}
-    for folder in ('assets', 'src/predictor', 'src/visualize', 'scripts'):
+    for folder in ('assets', 'src/predictor', 'scripts'):
         for p in (root / folder).rglob('*'):
             if not p.is_file() or any(x.startswith('.') or x in {'__pycache__', 'third_party', 'portal', 'tests', 'test'} for x in p.relative_to(root).parts):
                 continue
