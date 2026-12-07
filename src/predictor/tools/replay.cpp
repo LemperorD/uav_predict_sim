@@ -10,6 +10,7 @@
 #include <array>
 #include <cstdint>
 #include <iostream>
+#include <string_view>
 
 namespace
 {
@@ -35,12 +36,15 @@ int main(int argc, char **argv)
 {
   try
   {
+    const bool state_output = argc > 1 && std::string_view(argv[argc - 1]) == "--dynamics-state";
+    if (state_output) --argc;
     if (argc != 6 && argc != 7 && argc != 13 && argc != 14)
       throw std::invalid_argument("replay METHOD INPUT_STEP OUTPUT_STEP COUNT HISTORY_SECONDS [MODEL] "
-                                  "[--dynamics-propagation WINDOW WT WU JERK TAUC TAUU]");
+                                  "[--dynamics-propagation WINDOW WT WU JERK TAUC TAUU] [--dynamics-state]");
     std::ios::sync_with_stdio(false);
     std::cin.tie(nullptr);
-    const std::string method = argv[1];
+    const bool omit_restoring_trend = std::string_view(argv[1]) == "dynamics_intent_no_trend";
+    const std::string method = omit_restoring_trend ? "dynamics_intent" : argv[1];
     const double input_step = std::stod(argv[2]);
     const double step = std::stod(argv[3]);
     const int count = std::stoi(argv[4]);
@@ -48,9 +52,14 @@ int main(int argc, char **argv)
     if (!std::isfinite(input_step) || input_step <= 0 || !std::isfinite(step) || step <= 0 ||
         count <= 0 || count > 10000)
       throw std::invalid_argument("Invalid replay timing");
-    const bool exporting = method == "gpr_features" || method == "dynamics_gp_features";
+    constexpr std::string_view feature_suffix = "_features";
+    const std::string_view name = method;
+    const auto export_mode = name.size() > feature_suffix.size() &&
+        name.substr(name.size() - feature_suffix.size()) == feature_suffix
+        ? predictor::gaussianMode(name.substr(0, name.size() - feature_suffix.size())) : std::nullopt;
     predictor::DynamicsSettings dynamics;
     dynamics.warmup = history_seconds;
+    dynamics.intent_restoring_trend = !omit_restoring_trend;
     predictor::LearningSettings learned;
     learned.step = step;
     learned.count = count;
@@ -74,8 +83,11 @@ int main(int argc, char **argv)
     if (!windows || !length || length > 100000) throw std::invalid_argument("Invalid replay dimensions");
 
     // 训练可以直接导出高斯过程的输入特征，供模型拟合使用。
-    predictor::GaussianFeatures features(method == "dynamics_gp_features", dynamics);
-    auto model = exporting ? nullptr : predictor::makePredictor(method, true, {}, dynamics, learned);
+    predictor::GaussianFeatures features(export_mode.value_or(predictor::GaussianMode::pose), dynamics);
+    auto model = export_mode ? nullptr : predictor::makePredictor(method, true, {}, dynamics, learned);
+    const auto *dynamics_model = dynamic_cast<const predictor::DynamicsPredictor *>(model.get());
+    if (state_output && !dynamics_model)
+      throw std::invalid_argument("--dynamics-state requires dynamics or dynamics_intent");
     for (std::uint64_t window = 0; window < windows; ++window)
     {
       // 每个离线窗口都从零时刻和空历史开始处理。
@@ -92,14 +104,25 @@ int main(int argc, char **argv)
         if (model) model->update(pose);
         else features.update(pose);
       }
-      if (exporting)
+      if (export_mode)
       {
         // 训练数据包含特征向量和参考位姿，后者用于计算位姿残差。
         for (const auto &point : features.future(step, count))
         {
           for (double value : point.input) write(value);
+          if (*export_mode == predictor::GaussianMode::conditioned_intent) write(point.restoring_rate_squared);
           for (double value : point.reference_position) write(value);
           writeQuaternion(Eigen::Quaterniond(point.reference_rotation));
+        }
+      }
+      else if (state_output)
+      {
+        for (const auto &state : dynamics_model->predictStates(step, count))
+        {
+          for (double value : state.position) write(value);
+          writeQuaternion(Eigen::Quaterniond(state.rotation));
+          write(state.specific_thrust);
+          for (double value : state.rotational_input) write(value);
         }
       }
       else if (auto *gp = dynamic_cast<predictor::GaussianPredictor *>(model.get()))

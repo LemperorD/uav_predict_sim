@@ -13,6 +13,10 @@ SAMPLE_INTERVAL = round(STEP / INPUT_STEP)
 HISTORY_SAMPLES = (HISTORY - 1) * SAMPLE_INTERVAL + 1
 
 
+def forecast_origins(sample_count):
+    return range(HISTORY_SAMPLES - 1, sample_count - COUNT * SAMPLE_INTERVAL, 10)
+
+
 def load_splits(root, names, include_index=False):
     seen = {}
     for name in names:
@@ -29,7 +33,7 @@ def load_splits(root, names, include_index=False):
             flight = hashlib.sha256(truth.tobytes()).hexdigest()
             if seen.setdefault(flight, name) != name:
                 raise ValueError(f"One flight is present in multiple splits: {path}")
-            for end in range(HISTORY_SAMPLES - 1, len(time) - COUNT * SAMPLE_INTERVAL, 10):
+            for end in forecast_origins(len(time)):
                 future = slice(end + SAMPLE_INTERVAL, end + COUNT * SAMPLE_INTERVAL + 1, SAMPLE_INTERVAL)
                 windows.append(pose[end - HISTORY_SAMPLES + 1:end + 1])
                 positions.append(truth[future])
