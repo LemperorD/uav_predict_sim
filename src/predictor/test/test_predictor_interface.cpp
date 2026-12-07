@@ -92,7 +92,7 @@ int main()
     minimal->reset();
     rejects([&] { minimal->predict(.1, 1); }, "Reset must discard initialized state");
 
-    for (const auto *name : {"cv", "ca", "pose_kf", "dynamics"})
+    for (const auto *name : {"cv", "ca", "pose_kf", "dynamics", "dynamics_intent"})
     {
       auto algorithm = predictor::makePredictor(name);
       rejects([&] { algorithm->predict(.1, 1); }, "Uninitialized prediction must fail");
@@ -163,6 +163,39 @@ int main()
     refined.update(observation);
     require(refined.state().specific_thrust == refined_settings.gravity,
             "Reset must clear the differentiation history");
+
+    // 匀速转弯的加速度指向圆心，可从近期位姿估计恢复趋势。
+    auto intent = predictor::makePredictor("dynamics_intent", true, {}, refined_settings);
+    predictor::DynamicsPredictor reference(refined_settings);
+    const auto circlePosition = [](double t) {
+      return Eigen::Vector3d(4. * std::cos(.7 * t), 4. * std::sin(.7 * t), 2.);
+    };
+    for (int i = 0; i <= 200; ++i)
+    {
+      observation.timestamp = i * .02;
+      observation.position = circlePosition(observation.timestamp);
+      Eigen::Vector3d force = -.7 * .7 * observation.position;
+      force.z() = refined_settings.gravity;
+      observation.orientation = Eigen::Quaterniond::FromTwoVectors(Eigen::Vector3d::UnitZ(), force);
+      intent->update(observation);
+      reference.update(observation);
+    }
+    const auto &with_intent = dynamic_cast<const predictor::DynamicsPredictor &>(*intent);
+    const auto turn = with_intent.predictStates(.02, 100);
+    const auto known_position = circlePosition(6.);
+    require((turn.back().position - known_position).norm() <
+                (reference.predict(.02, 100).back() - known_position).norm(),
+            "The measured restoring trend must improve steady-turn propagation");
+    const auto &point = turn[35];
+    const Eigen::Vector3d numerical_acceleration = (turn[36].velocity - turn[34].velocity) / .04;
+    const Eigen::Vector3d force_acceleration = point.specific_thrust * point.rotation.col(2) -
+                                              refined_settings.gravity * Eigen::Vector3d::UnitZ();
+    require((numerical_acceleration - force_acceleration).norm() < 2e-3,
+            "Predicted position dynamics must agree with the reported thrust and attitude");
+    const Eigen::Vector3d numerical_alpha = (turn[36].body_rate - turn[34].body_rate) / .04;
+    require((numerical_alpha - point.rotational_input).norm() < 2e-3,
+            "Predicted rotation input must agree with the derivative of body rate");
+    rejects([] { predictor::makePredictor("dynamics_intent", false); }, "Intent requires pose observations");
     rejects([] { predictor::makePredictor("unimplemented"); }, "Unknown algorithms must fail");
   }
   catch (const std::exception &error)

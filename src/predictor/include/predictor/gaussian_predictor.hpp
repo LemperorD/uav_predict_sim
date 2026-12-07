@@ -5,6 +5,7 @@
 
 #include <deque>
 #include <string>
+#include <string_view>
 
 #include "predictor/dynamics_predictor.hpp"
 
@@ -14,12 +15,17 @@ namespace predictor
   using GaussianInput = Eigen::Matrix<double, 13, 1>;
   using PoseCovariance = Eigen::Matrix<double, 6, 6>;
 
+  enum class GaussianMode { pose, dynamics, intent, conditioned_intent };
+
+  std::optional<GaussianMode> gaussianMode(std::string_view method);
+
   /// @brief 单个预测时刻的模型输入，以及用于叠加预测修正量的参考位姿。
   struct GaussianFeature
   {
     GaussianInput input;
     Eigen::Vector3d reference_position;
     Eigen::Matrix3d reference_rotation;
+    double restoring_rate_squared = 0.;
   };
 
   /// @brief 单个未来时刻的平均位姿及其边缘协方差。
@@ -40,6 +46,7 @@ namespace predictor
      * @param[in] settings 历史窗口时长，以及启用动力学积分时使用的参数。
      */
     GaussianFeatures(bool dynamics_residual, DynamicsSettings settings);
+    GaussianFeatures(GaussianMode mode, DynamicsSettings settings);
 
     /**
      * @brief 追加位姿并按预热时长裁剪历史窗口。
@@ -62,7 +69,7 @@ namespace predictor
     std::vector<GaussianFeature> future(double step, int count) const;
 
    private:
-    bool dynamics_residual_;
+    GaussianMode mode_;
     DynamicsSettings settings_;
     std::deque<Observation> poses_;
   };
@@ -79,6 +86,7 @@ namespace predictor
      * @throws std::runtime_error 模型系数格式不合法时抛出。
      */
     GaussianPredictor(const std::string &weights, bool dynamics_residual, DynamicsSettings settings);
+    GaussianPredictor(const std::string &weights, GaussianMode mode, DynamicsSettings settings);
     void update(const Observation &observation) override;
     void reset() override;
     bool ready() const override;
@@ -100,10 +108,11 @@ namespace predictor
     Eigen::MatrixXd predictJointCovariance(double step, int count) const;
 
    private:
-    Eigen::VectorXd kernelVector(const GaussianInput &normalized) const;
+    Eigen::VectorXd normalize(const GaussianFeature &point) const;
+    Eigen::VectorXd kernelVector(const Eigen::Ref<const Eigen::VectorXd> &normalized) const;
 
     GaussianFeatures features_;
-    GaussianInput center_, scale_;
+    Eigen::VectorXd center_, scale_;
     Eigen::Matrix<double, 6, 1> output_center_;
     Eigen::MatrixXd inputs_, coefficients_, lower_;
     PoseCovariance output_covariance_;

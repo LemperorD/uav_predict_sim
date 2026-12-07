@@ -10,6 +10,20 @@ namespace predictor
 {
   namespace
   {
+    constexpr int base_input_count = GaussianInput::RowsAtCompileTime;
+
+    std::string_view gaussianName(GaussianMode mode)
+    {
+      switch (mode)
+      {
+        case GaussianMode::pose: return "gpr";
+        case GaussianMode::dynamics: return "dynamics_gp";
+        case GaussianMode::intent: return "dynamics_intent_gp";
+        case GaussianMode::conditioned_intent: return "dynamics_intent_conditioned_gp";
+      }
+      throw std::invalid_argument("Unknown Gaussian mode");
+    }
+
     template<class Matrix>
     void readMatrix(std::istream &stream, Matrix &matrix)
     {
@@ -32,8 +46,24 @@ namespace predictor
     }
   }
 
+  std::optional<GaussianMode> gaussianMode(std::string_view method)
+  {
+    for (const auto mode : {GaussianMode::pose, GaussianMode::dynamics, GaussianMode::intent,
+                            GaussianMode::conditioned_intent})
+      if (method == gaussianName(mode)) return mode;
+    return std::nullopt;
+  }
+
   GaussianFeatures::GaussianFeatures(bool dynamics_residual, DynamicsSettings settings)
-      : dynamics_residual_(dynamics_residual), settings_(settings) {}
+      : GaussianFeatures(dynamics_residual ? GaussianMode::dynamics : GaussianMode::pose, settings) {}
+
+  GaussianFeatures::GaussianFeatures(GaussianMode mode, DynamicsSettings settings)
+      : mode_(mode), settings_(settings)
+  {
+    if ((mode_ == GaussianMode::intent || mode_ == GaussianMode::conditioned_intent) &&
+        settings_.intent_window == 0.)
+      settings_.intent_window = DynamicsSettings::default_intent_window;
+  }
 
   void GaussianFeatures::update(const Observation &observation)
   {
@@ -66,7 +96,7 @@ namespace predictor
     if (!ready()) throw std::logic_error("Gaussian pose history is warming up");
     std::vector<GaussianFeature> result;
     result.reserve(count);
-    if (dynamics_residual_)
+    if (mode_ != GaussianMode::pose)
     {
       // dynamics_gp 先用刚体模型生成参考轨迹，高斯过程再逐时刻修正参考位姿。
       // 将窗口内的位姿重新输入动力学滤波器，沿用训练时的历史范围。
@@ -80,6 +110,7 @@ namespace predictor
         GaussianFeature point;
         point.reference_position = state.position;
         point.reference_rotation = state.rotation;
+        point.restoring_rate_squared = state.restoring_rate_squared;
         // 用当前滤波位姿作为基准，描述动力学外推的位移和相对旋转。
         point.input << state.position - current.position,
             rotationLog(current.rotation.transpose() * state.rotation),
@@ -118,21 +149,27 @@ namespace predictor
 
   GaussianPredictor::GaussianPredictor(const std::string &weights, bool dynamics_residual,
                                        DynamicsSettings settings)
-      : features_(dynamics_residual, settings)
+      : GaussianPredictor(weights, dynamics_residual ? GaussianMode::dynamics : GaussianMode::pose, settings) {}
+
+  GaussianPredictor::GaussianPredictor(const std::string &weights, GaussianMode mode, DynamicsSettings settings)
+      : features_(mode, settings)
   {
     std::ifstream stream(weights);
     std::string version, kind;
     int rows = 0;
     double history = 0.;
     if (!(stream >> version >> kind >> rows >> length_ >> scatter_ >> history) ||
-        version != "uav-gp-v1" || kind != (dynamics_residual ? "dynamics_gp" : "gpr") ||
+        version != "uav-gp-v1" || kind != gaussianName(mode) ||
         rows < 2 || rows > 2048 || !std::isfinite(length_) || length_ <= 0. ||
         !std::isfinite(scatter_) || scatter_ < 0. || !std::isfinite(history) ||
         std::abs(history - settings.warmup) > 1e-6)
       throw std::invalid_argument("Gaussian weights/configuration mismatch: " + weights);
 
     // 按导出顺序读取归一化参数、输出协方差和核矩阵分解结果。
-    inputs_.resize(rows, 13);
+    const int input_count = base_input_count + (mode == GaussianMode::conditioned_intent);
+    center_.resize(input_count);
+    scale_.resize(input_count);
+    inputs_.resize(rows, input_count);
     coefficients_.resize(rows, 6);
     lower_.resize(rows, rows);
     readMatrix(stream, center_);
@@ -152,7 +189,15 @@ namespace predictor
   void GaussianPredictor::reset() { features_.reset(); }
   bool GaussianPredictor::ready() const { return features_.ready(); }
 
-  Eigen::VectorXd GaussianPredictor::kernelVector(const GaussianInput &normalized) const
+  Eigen::VectorXd GaussianPredictor::normalize(const GaussianFeature &point) const
+  {
+    Eigen::VectorXd input(center_.size());
+    input.head<base_input_count>() = point.input;
+    if (input.size() > base_input_count) input[base_input_count] = point.restoring_rate_squared;
+    return (input - center_).cwiseQuotient(scale_);
+  }
+
+  Eigen::VectorXd GaussianPredictor::kernelVector(const Eigen::Ref<const Eigen::VectorXd> &normalized) const
   {
     // 计算查询点与各训练样本之间的单位幅值平方指数核。
     return (-.5 / (length_ * length_) *
@@ -167,8 +212,7 @@ namespace predictor
     for (const auto &point : features_.future(step, count))
     {
       // 沿用训练集的均值和尺度，再按核相似度求六维位姿修正量的后验均值。
-      const GaussianInput normalized = (point.input - center_).cwiseQuotient(scale_);
-      const Eigen::VectorXd kernel = kernelVector(normalized);
+      const Eigen::VectorXd kernel = kernelVector(normalize(point));
       const Eigen::Matrix<double, 6, 1> mean = output_center_ + coefficients_.transpose() * kernel;
       // 解下三角方程得到 L⁻¹k，其平方范数给出后验方差的减少量。
       const Eigen::VectorXd projected = lower_.triangularView<Eigen::Lower>().solve(kernel);
@@ -188,12 +232,12 @@ namespace predictor
   {
     validateHorizon(step, count);
     const auto points = features_.future(step, count);
-    Eigen::Matrix<double, 13, Eigen::Dynamic> normalized(13, count);
+    Eigen::MatrixXd normalized(center_.size(), count);
     Eigen::MatrixXd kernels(inputs_.rows(), count);
     std::vector<PoseCovariance> recenter(count, PoseCovariance::Identity());
     for (int i = 0; i < count; ++i)
     {
-      normalized.col(i) = (points[i].input - center_).cwiseQuotient(scale_);
+      normalized.col(i) = normalize(points[i]);
       kernels.col(i) = kernelVector(normalized.col(i));
       const Eigen::Matrix<double, 6, 1> mean = output_center_ + coefficients_.transpose() * kernels.col(i);
       recenter[i].bottomRightCorner<3, 3>() = rightJacobian(mean.tail<3>());

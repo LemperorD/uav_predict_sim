@@ -15,19 +15,21 @@ namespace predictor
   {
     if (algorithm == "cv" || algorithm == "ca")
       return std::make_unique<KinematicPredictor>(algorithm == "ca");
-    if (algorithm == "pose_kf" || algorithm == "dynamics")
+    if (algorithm == "pose_kf" || algorithm == "dynamics" || algorithm == "dynamics_intent")
     {
       if (!use_attitude) throw std::invalid_argument(algorithm + " requires pose observations");
       if (algorithm == "pose_kf") return std::make_unique<PoseKF>(pose_settings);
-      return std::make_unique<DynamicsPredictor>(dynamics);
+      auto settings = dynamics;
+      if (algorithm == "dynamics_intent" && settings.intent_window == 0.)
+        settings.intent_window = DynamicsSettings::default_intent_window;
+      return std::make_unique<DynamicsPredictor>(settings);
     }
     if (algorithm == "limm" || algorithm == "gru")
       return std::make_unique<LearnedPredictor>(algorithm, learning);
-    // 两种高斯过程预测共用推理逻辑，各自采用不同的参考位姿。
-    if (algorithm == "gpr" || algorithm == "dynamics_gp")
+    if (const auto mode = gaussianMode(algorithm))
     {
       if (!use_attitude) throw std::invalid_argument(algorithm + " requires pose observations");
-      return std::make_unique<GaussianPredictor>(learning.checkpoint, algorithm == "dynamics_gp", dynamics);
+      return std::make_unique<GaussianPredictor>(learning.checkpoint, *mode, dynamics);
     }
     throw std::invalid_argument("Unknown prediction_algorithm: " + algorithm);
   }

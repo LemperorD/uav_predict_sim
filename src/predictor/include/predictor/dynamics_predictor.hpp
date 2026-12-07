@@ -13,6 +13,7 @@ namespace predictor
   /// @brief 仅用位姿观测估计运动所需的噪声、积分和刚体参数。
   struct DynamicsSettings
   {
+    static constexpr double default_intent_window = 1.5;
     double gravity = 9.81;  ///< 重力加速度大小，单位为米每二次方秒。
     double position_std = .15;  ///< 位置测量噪声标准差，单位为米。
     double attitude_std = .05;  ///< 局部姿态测量噪声标准差，单位为弧度。
@@ -28,6 +29,8 @@ namespace predictor
     double derivative_jerk_penalty = .001;  ///< 无量纲时间轴上的三阶项正则权重。
     double thrust_decay_time = 0.;  ///< 比推力偏差衰减到悬停值的时间常数（秒）。
     double rotational_input_decay_time = 0.;  ///< 旋转输入衰减到零的时间常数（秒）。
+    double intent_window = 0.;  ///< 拟合机动趋势的历史窗口（秒），零表示关闭。
+    bool intent_restoring_trend = true;  ///< 消融实验可关闭恢复趋势，保留推力向量传播。
   };
 
   /// @brief 某一时刻估计或向前积分得到的刚体状态。
@@ -40,6 +43,7 @@ namespace predictor
     double specific_thrust = 0.0;  ///< 沿机体 +Z 轴的单位质量推力，单位为米每二次方秒。
     /// 已知惯量比时为逆惯量矩阵乘力矩，否则为等效角加速度。
     Eigen::Vector3d rotational_input = Eigen::Vector3d::Zero();
+    double restoring_rate_squared = 0.;  ///< 推进当前预测所用的恢复系数 k，单位 s⁻²。
   };
 
   /**
@@ -101,6 +105,7 @@ namespace predictor
     void propagateCovariance(double dt);
     void rememberPose(const Observation &observation, const Eigen::Matrix3d &rotation);
     void refineInputs(DynamicsState &state) const;
+    std::vector<DynamicsState> predictIntentStates(const DynamicsState &origin, double step, int count) const;
 
     DynamicsSettings settings_;
     DynamicsState state_;

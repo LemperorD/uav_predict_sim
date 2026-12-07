@@ -35,7 +35,8 @@ namespace predictor
                                     (settings.inertia_ratio->array() <= 0).any())))
       throw std::invalid_argument("Invalid dynamics warmup or inertia ratio");
     for (double value : {settings.derivative_window, settings.derivative_jerk_penalty,
-                         settings.thrust_decay_time, settings.rotational_input_decay_time})
+                         settings.thrust_decay_time, settings.rotational_input_decay_time,
+                         settings.intent_window})
       if (!std::isfinite(value) || value < 0.)
         throw std::invalid_argument("Dynamics fitting and decay scales must be nonnegative");
     for (double weight : {settings.thrust_derivative_weight, settings.rotational_derivative_weight})
@@ -187,17 +188,19 @@ namespace predictor
 
   void DynamicsPredictor::rememberPose(const Observation &observation, const Eigen::Matrix3d &rotation)
   {
-    if (settings_.derivative_window == 0. ||
-        (settings_.thrust_derivative_weight == 0. && settings_.rotational_derivative_weight == 0.))
-      return;
+    const bool refine = settings_.thrust_derivative_weight > 0. || settings_.rotational_derivative_weight > 0.;
+    const double window = std::max(settings_.intent_window, refine ? settings_.derivative_window : 0.);
+    if (window == 0.) return;
     poses_.push_back({observation.timestamp, observation.position, rotation});
-    while (poses_.front().timestamp < observation.timestamp - settings_.derivative_window)
+    while (poses_.front().timestamp < observation.timestamp - window)
       poses_.pop_front();
   }
 
   void DynamicsPredictor::refineInputs(DynamicsState &state) const
   {
-    if (poses_.size() < 4) return;
+    if (poses_.size() < 4 || settings_.derivative_window == 0. ||
+        (settings_.thrust_derivative_weight == 0. && settings_.rotational_derivative_weight == 0.))
+      return;
     const auto &origin = poses_.back();
     const double scale = settings_.derivative_window;
     Eigen::MatrixXd design(poses_.size() + 1, 4);
@@ -206,6 +209,7 @@ namespace predictor
     double time = 0.;
     for (auto pose = poses_.rbegin(); pose != poses_.rend(); ++pose)
     {
+      if (pose->timestamp < origin.timestamp - scale) break;
       const Eigen::Vector3d angle = rotationLog(origin.rotation.transpose() * pose->rotation);
       // 近半周时局部旋转向量存在分支切换，限制拟合在同一局部坐标内。
       if (angle.norm() >= 2.8) break;
@@ -254,6 +258,11 @@ namespace predictor
     if (!ready()) throw std::logic_error("Dynamics is warming up");
     if (step * count > 60.) throw std::invalid_argument("Dynamics horizon exceeds 60 seconds");
     auto forecast = state();
+    if (settings_.intent_window > 0.)
+    {
+      auto intent = predictIntentStates(forecast, step, count);
+      if (!intent.empty()) return intent;
+    }
     // 启用衰减时沿用当前输入。时间常数为零时使用原有的保持或归零行为。
     if (settings_.rotational_input_decay_time == 0. && !settings_.hold_rotational_input)
       forecast.rotational_input.setZero();

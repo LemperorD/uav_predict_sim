@@ -28,7 +28,8 @@ endif()
 set_target_properties(predictor_so3 PROPERTIES INSTALL_RPATH_USE_LINK_PATH TRUE)
 
 add_library(predictor_algorithms src/Pose-KF.cpp src/kinematic_predictor.cpp
-  src/dynamics_predictor.cpp src/gaussian_predictor.cpp src/predictor_factory.cpp src/learned_predictor.cpp)
+  src/dynamics_predictor.cpp src/dynamics_intent.cpp src/gaussian_predictor.cpp
+  src/predictor_factory.cpp src/learned_predictor.cpp)
 target_include_directories(predictor_algorithms PUBLIC
   $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}>
   $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>

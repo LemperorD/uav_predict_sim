@@ -117,6 +117,8 @@ class PredictionNode : public rclcpp::Node
     estimate_pub_ = create_publisher<nav_msgs::msg::Odometry>("estimate", 10);
     path_pub_     = create_publisher<nav_msgs::msg::Path>("prediction", 10);
     covariance_pub_ = create_publisher<std_msgs::msg::Float64MultiArray>("prediction_covariance", 10);
+    if (algorithm == "dynamics_intent")
+      inputs_pub_ = create_publisher<std_msgs::msg::Float64MultiArray>("prediction_dynamics_inputs", 10);
     measurement_pub_ = create_publisher<nav_msgs::msg::Odometry>("measurement_position", 50);
     pose_measurement_pub_ = create_publisher<nav_msgs::msg::Odometry>("measurement_pose", 50);
     metrics_pub_ = create_publisher<std_msgs::msg::Float64MultiArray>("metrics", 10);
@@ -286,6 +288,7 @@ class PredictionNode : public rclcpp::Node
     const bool ready = filter_->ready();
     predictor::PositionTrajectory future;
     std::vector<predictor::GaussianPose> gaussian;
+    std::vector<predictor::DynamicsState> dynamics_states;
     if (ready)
     {
       // 复用同一组高斯过程预测，生成位置路径、姿态和协方差消息。
@@ -293,6 +296,12 @@ class PredictionNode : public rclcpp::Node
       {
         gaussian = gp->predictPoses(step_, count_);
         for (const auto &point : gaussian) future.push_back(point.position);
+      }
+      else if (const auto *dynamics = dynamic_cast<const predictor::DynamicsPredictor *>(filter_.get());
+               dynamics && inputs_pub_)
+      {
+        dynamics_states = dynamics->predictStates(step_, count_);
+        for (const auto &state : dynamics_states) future.push_back(state.position);
       }
       else
         future = filter_->predict(step_, count_);
@@ -364,8 +373,9 @@ class PredictionNode : public rclcpp::Node
       p.pose.position.x = future[i].x();
       p.pose.position.y = future[i].y();
       p.pose.position.z = future[i].z();
-      const Eigen::Quaterniond rotation = gaussian.empty() ? Eigen::Quaterniond::Identity()
-                                                          : gaussian[i].orientation;
+      Eigen::Quaterniond rotation = Eigen::Quaterniond::Identity();
+      if (!gaussian.empty()) rotation = gaussian[i].orientation;
+      if (!dynamics_states.empty()) rotation = Eigen::Quaterniond(dynamics_states[i].rotation);
       p.pose.orientation.w = rotation.w();
       p.pose.orientation.x = rotation.x();
       p.pose.orientation.y = rotation.y();
@@ -373,6 +383,25 @@ class PredictionNode : public rclcpp::Node
       path.poses.push_back(p);
     }
     if (ready) path_pub_->publish(path);
+    if (!dynamics_states.empty())
+    {
+      std_msgs::msg::Float64MultiArray inputs;
+      inputs.layout.dim.resize(2);
+      inputs.layout.dim[0].label = "forecast_point";
+      inputs.layout.dim[0].size = dynamics_states.size();
+      inputs.layout.dim[0].stride = dynamics_states.size() * 5;
+      inputs.layout.dim[1].label = "time_thrust_body_ux_uy_uz";
+      inputs.layout.dim[1].size = inputs.layout.dim[1].stride = 5;
+      inputs.data.reserve(dynamics_states.size() * 5);
+      for (std::size_t i = 0; i < dynamics_states.size(); ++i)
+      {
+        const auto &state = dynamics_states[i];
+        inputs.data.push_back(stamp + (i + 1) * step_);
+        inputs.data.push_back(state.specific_thrust);
+        for (double value : state.rotational_input) inputs.data.push_back(value);
+      }
+      inputs_pub_->publish(inputs);
+    }
     if (!gaussian.empty())
     {
       std_msgs::msg::Float64MultiArray covariance;
@@ -474,7 +503,7 @@ class PredictionNode : public rclcpp::Node
   rclcpp::Publisher<nav_msgs::msg::Odometry>::SharedPtr          measurement_pub_;
   rclcpp::Publisher<nav_msgs::msg::Odometry>::SharedPtr          pose_measurement_pub_;
   rclcpp::Publisher<nav_msgs::msg::Path>::SharedPtr              path_pub_;
-  rclcpp::Publisher<std_msgs::msg::Float64MultiArray>::SharedPtr metrics_pub_, covariance_pub_;
+  rclcpp::Publisher<std_msgs::msg::Float64MultiArray>::SharedPtr metrics_pub_, covariance_pub_, inputs_pub_;
 };
 
 int main(int argc, char **argv)
