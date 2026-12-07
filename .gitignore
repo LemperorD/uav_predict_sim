@@ -15,5 +15,4 @@ log/
 
 __pycache__/
 
-outputs/*
-!outputs/.gitkeep
+/outputs/
